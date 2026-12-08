@@ -2,13 +2,17 @@
 
 A shareable shelf of learning games for families. One grown-up login, a picture and a name for each kid, and progress that follows that kid to any device where the grown-up is signed in.
 
-There are no ads and no third-party analytics. Games live on their own sites. Playroom launches them and, when a game opts in, stores that child's progress. A game opened on its own keeps using its own `localStorage`. See [INTEGRATION.md](INTEGRATION.md).
+There are no ads and no third-party analytics. Most games live on their own sites. Playroom launches them and, when a game opts in, stores that child's progress. A game opened on its own keeps using its own `localStorage`. See [INTEGRATION.md](INTEGRATION.md).
+
+Proof Picker and Twin Texts are part of this site. A kid opens them from the shelf, and progress is saved for the kid who is playing.
 
 Games on the shelf today:
 
 - [Case Cracker](https://case-cracker.netlify.app) — detective math, around age 9
 - [Crunchleaf](https://crunchleaf.netlify.app) — number-munching grid math
 - [Sparkle Keys](https://sparkle-keys.netlify.app) — piano practice (the microphone stays on Sparkle Keys' site)
+- Proof Picker — find the line that proves an answer, around age 9. Plays in Playroom.
+- Twin Texts — compare two short passages, around age 9. Plays in Playroom.
 
 ## Roadmap
 
@@ -41,7 +45,8 @@ If two devices save the same game at the same moment, the last save wins. That m
 | --- | --- |
 | `games.config.ts` | The shelf. Add a tile here. |
 | `src/` | The static site. |
-| `public/kids-hub.js` | The one script a game includes. |
+| `src/games/` | Proof Picker and Twin Texts, including their passages. |
+| `public/kids-hub.js` | The one script an outside game includes. |
 | `netlify/functions/` | The API and the Identity delete hook. |
 | `shared/` | Token, PIN, and storage rules. Tests call these directly. |
 | `INTEGRATION.md` | How an existing game connects, one at a time. |
@@ -73,13 +78,15 @@ Netlify Identity does not complete signup or login under `netlify dev`. Email si
 
 `npm run dev` starts Vite alone. Use `npx netlify dev` when you want the API and saved progress.
 
+To try Proof Picker or Twin Texts, use `npx netlify dev`, open http://localhost:8888, choose **Local preview**, add a player, and open the game from the shelf. Read aloud uses the browser's own voice. Nothing is recorded.
+
 ## Tests
 
 ```bash
 npm test
 ```
 
-The tests cover token signing, expiry, and tampering, PIN lockout, the launch-code exchange, CORS limited to registered game origins, and two families that cannot read or delete each other's players or progress. They do not need a Netlify account.
+The tests cover token signing, expiry, and tampering, PIN lockout, the launch-code exchange, CORS limited to registered game origins, and two families that cannot read or delete each other's players or progress. They also check the reading games: original passages, proof lines versus nearby traps, and progress saved per kid. They do not need a Netlify account.
 
 ## Build
 
@@ -120,6 +127,6 @@ Deleting a user in that Identity tab also deletes that family's saved players an
 
 ## Add a game
 
-Edit `games.config.ts`. A ready game needs a stable `id`, an `https` `url`, and an `origin` that is exactly that URL's origin. A not-yet-built game uses `status: "soon"` and shows as a tile that can't be opened.
+Edit `games.config.ts`. A ready outside game needs a stable `id`, an `https` `url`, and an `origin` that is exactly that URL's origin. A game that runs inside Playroom uses `placement: "here"` and a `/play/…` path instead of a url. A not-yet-built game uses `status: "soon"` and shows as a tile that can't be opened.
 
 Deploy the hub after the edit. Then connect the game with [INTEGRATION.md](INTEGRATION.md), following the order in the roadmap above. Until a game includes `kids-hub.js`, it still runs; Playroom just won't receive its progress.

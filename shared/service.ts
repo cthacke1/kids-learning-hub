@@ -204,7 +204,13 @@ export class Playroom {
   async launch(userId: string, kidId: string, gameId: unknown): Promise<{ url: string; expiresAt: string }> {
     if (typeof gameId !== "string") throw new HubError(400, "Choose a game.", "no_game");
     const game = findGame(gameId);
-    if (!game || game.status !== "ready" || !game.url) {
+    if (!game || game.status !== "ready") {
+      throw new HubError(404, "That game isn't ready yet.", "no_game");
+    }
+    if (game.placement === "here") {
+      throw new HubError(404, "That game opens inside Playroom.", "no_game");
+    }
+    if (!game.url) {
       throw new HubError(404, "That game isn't ready yet.", "no_game");
     }
     const kid = await this.loadKid(userId, kidId);
@@ -273,7 +279,36 @@ export class Playroom {
 
   async gameLoad(token: string, origin: string | null) {
     const { claims } = await this.openGame(token, origin);
-    const row = await this.store.get<ProgressRecord>(this.progressKey(claims.sub, claims.kid!, claims.game!));
+    return this.readProgress(this.progressKey(claims.sub, claims.kid!, claims.game!));
+  }
+
+  async gameSave(token: string, origin: string | null, body: unknown) {
+    const { claims } = await this.openGame(token, origin);
+    return this.writeProgress(this.progressKey(claims.sub, claims.kid!, claims.game!), body);
+  }
+
+  async playLoad(userId: string, kidId: string, gameId: string) {
+    this.requireHere(gameId);
+    await this.loadKid(userId, kidId);
+    return this.readProgress(this.progressKey(userId, kidId, gameId));
+  }
+
+  async playSave(userId: string, kidId: string, gameId: string, body: unknown) {
+    this.requireHere(gameId);
+    await this.loadKid(userId, kidId);
+    return this.writeProgress(this.progressKey(userId, kidId, gameId), body);
+  }
+
+  private requireHere(gameId: string) {
+    const game = findGame(gameId);
+    if (!game || game.placement !== "here" || game.status !== "ready") {
+      throw new HubError(404, "That game isn't ready yet.", "no_game");
+    }
+    return game;
+  }
+
+  private async readProgress(key: string) {
+    const row = await this.store.get<ProgressRecord>(key);
     if (!row) return { progress: null };
     return {
       progress: {
@@ -287,10 +322,8 @@ export class Playroom {
     };
   }
 
-  async gameSave(token: string, origin: string | null, body: unknown) {
-    const { claims } = await this.openGame(token, origin);
+  private async writeProgress(key: string, body: unknown) {
     const patch = parseProgressPatch(body);
-    const key = this.progressKey(claims.sub, claims.kid!, claims.game!);
     const prev = (await this.store.get<ProgressRecord>(key))?.value ?? null;
     const nowIso = new Date(this.now()).toISOString();
     const next: ProgressRecord = {

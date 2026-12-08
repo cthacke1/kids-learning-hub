@@ -133,6 +133,16 @@ async function handleFamily(
     return json(200, { ok: true }, headers);
   }
 
+  const playProgress = /^\/api\/play\/progress\/([a-z0-9-]{1,40})$/.exec(path);
+  if (playProgress && (req.method === "GET" || req.method === "PUT")) {
+    const kid = await hub.readPlay(parent.id, cookie(req, PLAY_COOKIE));
+    if (!kid) throw new HubError(401, "Choose who's playing first.", "no_player");
+    const gameId = playProgress[1].toLowerCase();
+    if (req.method === "GET") return json(200, await hub.playLoad(parent.id, kid.id, gameId));
+    requireJson(req);
+    return json(200, await hub.playSave(parent.id, kid.id, gameId, await readJson(req)));
+  }
+
   if (path === "/api/parent/progress" && req.method === "GET") {
     return json(200, await hub.parentReport(parent.id));
   }
