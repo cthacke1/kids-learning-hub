@@ -1,0 +1,125 @@
+# Playroom
+
+A shareable shelf of learning games for families. One grown-up login, a picture and a name for each kid, and progress that follows that kid to any device where the grown-up is signed in.
+
+There are no ads and no third-party analytics. Games live on their own sites. Playroom launches them and, when a game opts in, stores that child's progress. A game opened on its own keeps using its own `localStorage`. See [INTEGRATION.md](INTEGRATION.md).
+
+Games on the shelf today:
+
+- [Case Cracker](https://case-cracker.netlify.app) — detective math, around age 9
+- [Crunchleaf](https://crunchleaf.netlify.app) — number-munching grid math
+- [Sparkle Keys](https://sparkle-keys.netlify.app) — piano practice (the microphone stays on Sparkle Keys' site)
+
+## Roadmap
+
+The three games above are on the shelf and still play on their own sites. Connecting them to saved progress is later work, one game at a time, using [INTEGRATION.md](INTEGRATION.md). Do that in this order:
+
+1. Case Cracker
+2. Sparkle Keys
+3. Crunchleaf
+
+Not built yet, and shown as "Coming soon" tiles: a reading and phonics game for younger kids (around age 6), a typing game, and a states and capitals map game. Details are in [ROADMAP.md](ROADMAP.md).
+
+## How a family uses it
+
+1. A grown-up creates an account with email and password.
+2. They add a player: nickname, a built-in picture, optional age or grade, optional 4-digit PIN.
+3. On the tablet, the child taps their picture, enters the PIN if there is one, and picks a game.
+4. The grown-ups page shows each child's level, score, badges, and when they last played.
+
+Kids do not get emails or passwords. The PIN is stored scrambled. It is a lock on a shared tablet, not a full account.
+
+## Privacy
+
+The short version is on the site's Privacy page. Playroom stores the grown-up's email (through Netlify Identity), and for each child a nickname, avatar id, optional age or grade, optional PIN hash, and game progress. Families are stored apart: one account cannot read another's players. Production data is in its own blob store, separate from local development.
+
+If two devices save the same game at the same moment, the last save wins. That matches one child playing one game.
+
+## Project layout
+
+| Path | What it is |
+| --- | --- |
+| `games.config.ts` | The shelf. Add a tile here. |
+| `src/` | The static site. |
+| `public/kids-hub.js` | The one script a game includes. |
+| `netlify/functions/` | The API and the Identity delete hook. |
+| `shared/` | Token, PIN, and storage rules. Tests call these directly. |
+| `INTEGRATION.md` | How an existing game connects, one at a time. |
+
+## Requirements
+
+- Node.js 20 or newer
+- A free [Netlify](https://www.netlify.com/) account, when you deploy
+
+There are no API keys in the repo. The only secret is one you create, below.
+
+## Run it locally
+
+```bash
+npm install
+cp .env.example .env
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Put that string in `.env` as `HUB_TOKEN_SECRET`. `.env` stays untracked.
+
+```bash
+npx netlify dev
+```
+
+Open http://localhost:8888. Use **Local preview** on the grown-up sign-in page and any email you like. That sign-in exists only while `netlify dev` is running (`CONTEXT=dev`). It is not available on the deployed site.
+
+Netlify Identity does not complete signup or login under `netlify dev`. Email sign-in, confirmation links, and password reset need the production site after Identity is turned on.
+
+`npm run dev` starts Vite alone. Use `npx netlify dev` when you want the API and saved progress.
+
+## Tests
+
+```bash
+npm test
+```
+
+The tests cover token signing, expiry, and tampering, PIN lockout, the launch-code exchange, CORS limited to registered game origins, and two families that cannot read or delete each other's players or progress. They do not need a Netlify account.
+
+## Build
+
+```bash
+npm run build
+```
+
+The static site is written to `dist/`. Netlify also deploys `netlify/functions` from the repo. Uploading only the `dist/` folder, for example by drag-and-drop, leaves the API behind. Deploy from Git, or from the project root with a build:
+
+```bash
+npx netlify deploy --build
+```
+
+That publishes a draft URL. It does not update production unless you add `--prod`. This repository does not deploy itself.
+
+`netlify.toml` sets the build command to `npm run build`, the publish directory to `dist`, and Node 22. It does not enable Deploy Previews or branch deploys. Keep those off in the Netlify site settings. Linking a site writes `.netlify/`, which is gitignored.
+
+## Deploy on Netlify
+
+1. Push this repo to the Git host you use with Netlify.
+2. In Netlify, add a site from that repo. The settings in `netlify.toml` are the ones to keep: build command `npm run build`, publish directory `dist`.
+3. Turn on Identity. Open `https://app.netlify.com/projects/YOUR_SITE_NAME/identity` and choose **Enable Identity**.
+   - Registration: **Open**, so any family can create a grown-up account. Choose **Invite only** if you want to approve each grown-up yourself.
+   - Email confirmation stays on unless you check autoconfirm. Confirmation mail comes from `no-reply@netlify.com` on the free plan. A custom sender is a paid add-on, not required.
+   - External providers (Google, GitHub, and the others) are optional. Turn them on in that same Identity tab. Don't put client ids or secrets in this repo. The sign-in page shows whatever Identity says is enabled.
+4. Create the signing secret and give it to Functions. In the site's environment variables, add `HUB_TOKEN_SECRET`, mark it secret, and include the **Functions** scope. Or from the linked project:
+
+   ```bash
+   npx netlify env:set HUB_TOKEN_SECRET "the-same-kind-of-long-random-string" --secret
+   ```
+
+   Do not name it `VITE_…`. A `VITE_` variable is copied into the browser bundle. Redeploy after setting it. A deploy freezes the value it was built with.
+5. Open the site, create a grown-up account, and confirm the email if confirmation is on. Then add a player.
+
+Identity's settings have no API. If signup links 404 or `/.netlify/identity` does not answer, check the Identity tab at the URL above: registration, and whether confirmation or an external provider is half-configured. Then stop. Don't invent a second login.
+
+Deleting a user in that Identity tab also deletes that family's saved players and progress.
+
+## Add a game
+
+Edit `games.config.ts`. A ready game needs a stable `id`, an `https` `url`, and an `origin` that is exactly that URL's origin. A not-yet-built game uses `status: "soon"` and shows as a tile that can't be opened.
+
+Deploy the hub after the edit. Then connect the game with [INTEGRATION.md](INTEGRATION.md), following the order in the roadmap above. Until a game includes `kids-hub.js`, it still runs; Playroom just won't receive its progress.
