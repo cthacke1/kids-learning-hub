@@ -1,6 +1,8 @@
 # Connecting a game to Playroom
 
-Playroom does not host the games. Each game stays on its own site. A game keeps working when someone opens it directly: it uses whatever `localStorage` it already uses. When a child opens it from Playroom, the game can also load and save that child's progress on Playroom.
+Proof Picker and Twin Texts are part of this site. They are not separate sites, and they do not use the script below. A kid opens them from the shelf. Progress is saved for the kid who is playing, with the same level, score, badges, and state the grown-ups page already shows.
+
+Every other game stays on its own site. A game keeps working when someone opens it directly: it uses whatever `localStorage` it already uses. When a child opens it from Playroom, the game can also load and save that child's progress on Playroom.
 
 You add one script tag. You do not add a secret, a cookie, or a copy of the family's login.
 

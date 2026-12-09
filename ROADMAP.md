@@ -8,6 +8,13 @@ Case Cracker, Sparkle Keys, and Crunchleaf are separate sites. They are not conn
 2. Sparkle Keys
 3. Crunchleaf
 
+## Reading practice, in Playroom
+
+Proof Picker and Twin Texts are built. They run inside this site for a reader around age 9, use the kid who is playing, and save level, stars, badges, and review items through Playroom. Passages are original and live in `src/games/`.
+
+- Proof Picker: answer a question, then tap the line that proves it. Nearby lines that do not prove the answer are the trap.
+- Twin Texts: sort ideas into Passage 1, Passage 2, Both, or Neither, then compare the passages and pick one supporting detail from each.
+
 ## Not built yet
 
 These games are not built. Playroom only lists them, as grey "Coming soon" tiles. Each one will be its own site. When a game exists, add it to `games.config.ts` and connect it with [INTEGRATION.md](INTEGRATION.md).
