@@ -308,8 +308,33 @@ details .stack { margin-top: 0.8rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tile:active, .primary:active, .key:active, .story-choice:active, .story-level:active, .kq-cap.next { transform: none; }
+  .tile:active, .primary:active, .key:active, .story-choice:active, .story-level:active, .kq-cap.next, .back-playroom:active { transform: none; }
   .kq-cap.oops, .prompt-line.oops { animation: none; }
+}
+
+.back-playroom {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 44px;
+  min-height: 48px;
+  margin-inline-start: env(safe-area-inset-left, 0px);
+  padding: 0.55rem 1rem;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fffdf8;
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
+  box-shadow: 0 4px 0 #000;
+}
+
+.back-playroom:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #000;
 }
 
 .game-bar {

@@ -160,3 +160,23 @@ All of these are on the Playroom origin. The browser sends `Origin`. The script 
 - Don't log `hub_code` or the bearer token.
 - Don't send the grown-up's email, a photo, or anything other than level, score, badges, and game state.
 - Don't require Playroom for the game to open. If `KidsHub` is missing, or `active()` is false, use `localStorage` as you do today.
+
+## 8. Back to Playroom
+
+When the game was opened from Playroom (`KidsHub.active()` is true), the script adds a **Back to Playroom** link after the page is ready. It sits in the top-left corner, clears the phone's safe area, and opens `https://playroom-kids.netlify.app/` in the same tab. It stays off when someone opens the game on its own.
+
+Move it or turn it off on the script tag:
+
+```html
+<script src="https://playroom-kids.netlify.app/kids-hub.js" data-playroom-back="bottom-left"></script>
+```
+
+`data-playroom-back` is `top-left` (the default), `bottom-left`, or `hidden`.
+
+Or call this from the game. A call with `top-left` or `bottom-left` shows the button again while the Playroom session is still active:
+
+```js
+KidsHub.backButton({ position: "bottom-left" });
+KidsHub.backButton({ position: "hidden" });
+KidsHub.backButton({ hidden: true });
+```

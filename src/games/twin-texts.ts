@@ -15,7 +15,7 @@ import {
 import { stopSpeaking, speakButton } from "./speech";
 import type { Bin, TwinSet, TwinStatement } from "./types";
 import { twinSets } from "./twin-content";
-import { actionRow, choiceButtons, feedbackBox, gameBar, passageCard, primaryButton, textButton } from "./widgets";
+import { actionRow, backToPlayroom, choiceButtons, feedbackBox, gameBar, passageCard, primaryButton, textButton } from "./widgets";
 
 const GAME_ID = "twin-texts";
 const ROUND = 1;
@@ -72,7 +72,6 @@ export function twinTextsPage(opts: { nickname: string; onExit: () => void }): H
   const host = el("section", { class: "stack game" });
   const live = el("p", { class: "sr-only", role: "status", "aria-live": "polite" });
   const stage = el("div", { class: "stack" });
-  host.append(live, stage);
 
   let state: ReadingState = { v: 1, items: {}, skills: {}, stars: 0, sessions: 0, perfect: 0 };
   let problem = "";
@@ -86,6 +85,8 @@ export function twinTextsPage(opts: { nickname: string; onExit: () => void }): H
     stopSpeaking();
     opts.onExit();
   };
+
+  host.append(backToPlayroom(exit), live, stage);
 
   function say(text: string): void {
     live.textContent = "";
@@ -317,7 +318,7 @@ export function twinTextsPage(opts: { nickname: string; onExit: () => void }): H
     const waiting = twinSets.filter((set) => pool().find((item) => item.id === set.id)?.review).map((set) => set.passage1.title);
     if (phase.name === "intro") {
       return el("section", { class: "stack" }, [
-        gameBar({ title: "Twin Texts", stars: state.stars, step: "About 10 minutes", onBack: exit }),
+        gameBar({ title: "Twin Texts", stars: state.stars, step: "About 10 minutes" }),
         problem ? el("p", { class: "note", role: "status" }, [problem]) : null,
         el("p", { class: "lede" }, [`Hi, ${opts.nickname}. You will read two short passages on the same topic.`]),
         el("p", {}, ["Some ideas are in only one passage. Some are in both. Some are in neither, even if they sound like they could be true. Then you will say how the passages are alike or different, and pick a detail from each one."]),
@@ -332,7 +333,7 @@ export function twinTextsPage(opts: { nickname: string; onExit: () => void }): H
     }
     if (phase.name === "done") {
       return el("section", { class: "stack" }, [
-        gameBar({ title: "Twin Texts", stars: state.stars, step: "Round complete", onBack: exit }),
+        gameBar({ title: "Twin Texts", stars: state.stars, step: "Round complete" }),
         el("p", { class: "lede" }, [`You earned ${roundStars} ${roundStars === 1 ? "star" : "stars"} this round.`]),
         el("ul", { class: "skill-list" }, [
           el("li", {}, [skillLine(state, "text-sort")]),
@@ -342,7 +343,7 @@ export function twinTextsPage(opts: { nickname: string; onExit: () => void }): H
         el("p", {}, [roundMisses === 0 ? "You checked both texts carefully." : "The tricky parts will come back next time."]),
         el("p", { class: "quiet" }, [`Pairs mastered: ${countMastered(pool())} of ${twinSets.length}.`]),
         el("p", { class: "quiet save-note" }, [saveNote]),
-        actionRow([primaryButton("Play another pair", startRound), textButton("Back to games", exit)]),
+        actionRow([primaryButton("Play another pair", startRound), backToPlayroom(exit)]),
       ]);
     }
 
@@ -363,7 +364,6 @@ export function twinTextsPage(opts: { nickname: string; onExit: () => void }): H
         title: "Twin Texts",
         stars: state.stars,
         step: stepLabel(phase, set),
-        onBack: exit,
       }),
       el("div", { class: "passages" }, [
         passageCard({

@@ -27,7 +27,7 @@ import {
   type PointerFlags,
 } from "./key-quest-logic";
 import { STAGE_LABEL, STAGE_NAMES, lessons, stageLines, type LessonScript } from "./key-quest-words";
-import { actionRow, feedbackBox, gameBar, primaryButton, textButton } from "./widgets";
+import { actionRow, backToPlayroom, feedbackBox, gameBar, primaryButton, textButton } from "./widgets";
 
 const GAME_ID = "key-quest";
 
@@ -69,7 +69,6 @@ export function keyQuestPage(opts: { nickname: string; onExit: () => void }): HT
   const host = el("section", { class: "stack game" });
   const live = el("p", { class: "sr-only", role: "status", "aria-live": "polite" });
   const stage = el("div", { class: "stack" });
-  host.append(live, stage);
 
   let state: KeyQuestState = emptyKeyState();
   let problem = "";
@@ -111,6 +110,8 @@ export function keyQuestPage(opts: { nickname: string; onExit: () => void }): HT
     stop();
     opts.onExit();
   };
+
+  host.append(backToPlayroom(exit), live, stage);
 
   const Observer = window.MutationObserver;
   if (typeof Observer === "function") {
@@ -353,7 +354,6 @@ export function keyQuestPage(opts: { nickname: string; onExit: () => void }): HT
         title: "Key Quest",
         stars: state.stars,
         step: `${play.drill.title} · ${play.drill.stageLabel} · Line ${play.line + 1} of ${play.drill.lines.length}`,
-        onBack: exit,
       }),
       promptLine(line, play.pos, play.oops > 0),
       el("p", { class: "kq-tip" }, [expected ? coaching(expected) : HOME_TIP]),
@@ -384,7 +384,7 @@ export function keyQuestPage(opts: { nickname: string; onExit: () => void }): HT
     };
     const starWord = summary.stars === 1 ? "star" : "stars";
     return el("section", { class: "stack" }, [
-      gameBar({ title: "Key Quest", stars: state.stars, step: "Round complete", onBack: exit }),
+      gameBar({ title: "Key Quest", stars: state.stars, step: "Round complete" }),
       el("h2", {}, [summary.drill.title]),
       feedbackBox({
         tone: summary.passed ? "good" : "try",
@@ -415,7 +415,7 @@ export function keyQuestPage(opts: { nickname: string; onExit: () => void }): HT
       spots.append(spotButton(lesson, index, current));
     });
     return el("section", { class: "stack" }, [
-      gameBar({ title: "Key Quest", stars: state.stars, step: "Quest map", onBack: exit }),
+      gameBar({ title: "Key Quest", stars: state.stars, step: "Quest map" }),
       problem ? el("p", { class: "note", role: "status" }, [problem]) : null,
       el("p", { class: "lede" }, [
         `${hello}Follow the path. A lesson passes at 90% accuracy. A steady pace can add a star. You can try a round again whenever you want.`,
@@ -464,7 +464,7 @@ export function keyQuestPage(opts: { nickname: string; onExit: () => void }): HT
 
   function keyboardGate(): HTMLElement {
     return el("section", { class: "stack" }, [
-      gameBar({ title: "Key Quest", stars: state.stars, step: "Needs a keyboard", onBack: exit }),
+      gameBar({ title: "Key Quest", stars: state.stars, step: "Needs a keyboard" }),
       el("h2", {}, ["This game needs a keyboard."]),
       el("p", { class: "lede" }, [
         "Touch typing uses the bumps on F and J. A touch screen cannot teach that part.",
@@ -476,7 +476,7 @@ export function keyQuestPage(opts: { nickname: string; onExit: () => void }): HT
           phase = { name: "map" };
           draw("h1");
         }),
-        textButton("Back to games", exit),
+        backToPlayroom(exit),
       ]),
     ]);
   }
