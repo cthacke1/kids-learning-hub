@@ -45,3 +45,10 @@ export async function saveGameProgress(gameId: string, state: ReadingState, pool
   };
   await request(`/api/play/progress/${gameId}`, "PUT", payload);
 }
+
+export async function saveHereProgress(
+  gameId: string,
+  payload: { level: number | string; score: number; badges: string[]; state: Record<string, unknown> },
+): Promise<void> {
+  await request(`/api/play/progress/${gameId}`, "PUT", payload);
+}

@@ -25,6 +25,9 @@ import {
   type Settings,
 } from "@netlify/identity";
 import { games, isHere, type Game } from "../games.config";
+import { grownupFacts, parseKeyState } from "./games/key-quest-logic";
+import { lessons as keyQuestLessons } from "./games/key-quest-words";
+import { keyQuestPage } from "./games/key-quest";
 import { proofPickerPage } from "./games/proof-picker";
 import { stopSpeaking } from "./games/speech";
 import { twinTextsPage } from "./games/twin-texts";
@@ -775,6 +778,10 @@ function progressLine(game: ParentGameProgress): HTMLElement {
   if (progress && progress.badges.length) {
     row.append(h("ul", { class: "badges" }, progress.badges.map((badge) => h("li", {}, [badge]))));
   }
+  if (game.id === "key-quest" && progress?.state) {
+    const facts = grownupFacts(parseKeyState(progress.state), keyQuestLessons);
+    row.append(h("ul", { class: "skill-list" }, facts.map((fact) => h("li", {}, [fact]))));
+  }
   return row;
 }
 
@@ -993,6 +1000,7 @@ function privacyPage(): HTMLElement {
     h("h2", {}, ["Progress"]),
     h("p", {}, ["When a kid opens a game from Playroom, that game can save a level, a score, badges, and an optional blob of game state. The grown-ups page shows the level, score, badges, and when they last played. Progress is kept per kid, so two kids on the same login don't share it."]),
     h("p", {}, ["Proof Picker and Twin Texts run inside Playroom. They save that same progress for the kid who is playing. Read aloud uses this device's own voice. That audio is not recorded and is not sent anywhere."]),
+    h("p", {}, ["Key Quest runs inside Playroom too. It saves the lesson, stars, badges, best speed, accuracy, and which keys were missed most often. It does not save each key a kid presses. The grown-ups page shows the current lesson, best speed, accuracy, and tricky keys."]),
     h("p", {}, ["A game opened on its own, not from Playroom, keeps using its own storage on that device. Playroom doesn't see that."]),
     h("h2", {}, ["Who can see it"]),
     h("p", {}, ["Each family's data is stored separately. A signed-in grown-up can see only their own players. A game can read and write progress only for the kid who just opened it, and only for that game, for a few hours. Another family's login cannot open it."]),
@@ -1023,6 +1031,9 @@ function pageFor(path: string): HTMLElement {
   if (path === "/play/twin-texts") {
     return twinTextsPage({ nickname: state.session.kid?.nickname ?? "", onExit: () => go("/play") });
   }
+  if (path === "/play/key-quest") {
+    return keyQuestPage({ nickname: state.session.kid?.nickname ?? "", onExit: () => go("/play") });
+  }
   if (path === "/parents") return parentsPage();
   if (path === "/parents/kids/new") return kidPage(null);
   if (path === "/privacy") return privacyPage();
@@ -1036,6 +1047,7 @@ function titleFor(path: string): string {
   if (path === "/play") return "Games · Playroom";
   if (path === "/play/proof-picker") return "Proof Picker · Playroom";
   if (path === "/play/twin-texts") return "Twin Texts · Playroom";
+  if (path === "/play/key-quest") return "Key Quest · Playroom";
   if (path === "/parents" || path.startsWith("/parents/")) return "Grown-ups · Playroom";
   if (path === "/signin") return "Sign in · Playroom";
   if (path === "/privacy") return "Privacy · Playroom";

@@ -120,9 +120,12 @@ export const games: Game[] = [
     url: "",
     origin: "",
     audience: "Keyboard skills",
+    note: "Needs a keyboard",
     hue: 28,
     emoji: "⌨️",
-    status: "soon",
+    status: "ready",
+    placement: "here",
+    path: "/play/key-quest",
   },
   {
     id: "state-scout",

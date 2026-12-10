@@ -8,12 +8,13 @@ Case Cracker, Sparkle Keys, and Crunchleaf are separate sites. They are not conn
 2. Sparkle Keys
 3. Crunchleaf
 
-## Reading practice, in Playroom
+## In Playroom
 
-Proof Picker and Twin Texts are built. They run inside this site for a reader around age 9, use the kid who is playing, and save level, stars, badges, and review items through Playroom. Passages are original and live in `src/games/`.
+Proof Picker, Twin Texts, and Key Quest are built. They run inside this site, use the kid who is playing, and save progress through Playroom.
 
 - Proof Picker: answer a question, then tap the line that proves it. Nearby lines that do not prove the answer are the trap.
 - Twin Texts: sort ideas into Passage 1, Passage 2, Both, or Neither, then compare the passages and pick one supporting detail from each.
+- Key Quest: touch-typing lessons for a reader around age 9. Lessons unlock in order, a round passes at 90% accuracy, and there is no countdown. It needs a keyboard. Words and sentences live in `src/games/key-quest-words.ts`.
 
 ## Not built yet
 
@@ -22,10 +23,6 @@ These games are not built. Playroom only lists them, as grey "Coming soon" tiles
 ## Story Sounds
 
 A reading and phonics game for younger kids, around age 6. Short sounds, letters, and tiny stories. It should work without an account of its own: the grown-up is already signed in on Playroom, and the child is the one who tapped their picture.
-
-## Key Quest
-
-A typing game. Big keys, short words, no timer pressure to start. Progress is a level and a score the game reports back to Playroom.
 
 ## State Scout
 

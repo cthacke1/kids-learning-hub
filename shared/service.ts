@@ -190,6 +190,7 @@ export class Playroom {
                     score: row.value.score,
                     badges: row.value.badges,
                     lastPlayed: row.value.lastPlayed,
+                    state: row.value.state,
                   }
                 : null,
             };
