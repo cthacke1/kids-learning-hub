@@ -109,9 +109,12 @@ export const games: Game[] = [
     url: "",
     origin: "",
     audience: "Around age 6",
+    note: "Plays in Playroom",
     hue: 330,
     emoji: "📖",
-    status: "soon",
+    status: "ready",
+    placement: "here",
+    path: "/play/story-sounds",
   },
   {
     id: "key-quest",
