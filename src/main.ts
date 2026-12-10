@@ -29,6 +29,8 @@ import { grownupFacts, parseKeyState } from "./games/key-quest-logic";
 import { lessons as keyQuestLessons } from "./games/key-quest-words";
 import { keyQuestPage } from "./games/key-quest";
 import { proofPickerPage } from "./games/proof-picker";
+import { grownupFacts as tenRacerFacts, parseRacerState } from "./games/ten-racer-logic";
+import { tenRacerPage } from "./games/ten-racer";
 import { stopSpeaking } from "./games/speech";
 import { storyTrickyText } from "./games/story-logic";
 import { storySoundsPage } from "./games/story-sounds";
@@ -786,6 +788,10 @@ function progressLine(game: ParentGameProgress): HTMLElement {
     const facts = grownupFacts(parseKeyState(progress.state), keyQuestLessons);
     row.append(h("ul", { class: "skill-list" }, facts.map((fact) => h("li", {}, [fact]))));
   }
+  if (game.id === "ten-racer" && progress?.state) {
+    const facts = tenRacerFacts(parseRacerState(progress.state));
+    row.append(h("ul", { class: "skill-list" }, facts.map((fact) => h("li", {}, [fact]))));
+  }
   return row;
 }
 
@@ -1003,9 +1009,10 @@ function privacyPage(): HTMLElement {
     h("p", {}, ["Sparkle Keys can use a microphone on its own site. Playroom never receives that audio."]),
     h("h2", {}, ["Progress"]),
     h("p", {}, ["When a kid opens a game from Playroom, that game can save a level, a score, badges, and an optional blob of game state. The grown-ups page shows the level, score, badges, and when they last played. Progress is kept per kid, so two kids on the same login don't share it."]),
-    h("p", {}, ["Proof Picker, Twin Texts, Story Sounds, and Key Quest run inside Playroom. They save that same progress for the kid who is playing. Read aloud uses this device's own voice. That audio is not recorded and is not sent anywhere."]),
+    h("p", {}, ["Proof Picker, Twin Texts, Story Sounds, Key Quest, and Ten Racer run inside Playroom. They save that same progress for the kid who is playing. Read aloud uses this device's own voice. That audio is not recorded and is not sent anywhere."]),
     h("p", {}, ["Story Sounds is for a younger child. The child listens, then taps. It does not use a microphone. The grown-ups page shows the current level and any sounds or words that were tricky."]),
     h("p", {}, ["Key Quest runs inside Playroom too. It saves the lesson, stars, badges, best speed, accuracy, and which keys were missed most often. It does not save each key a kid presses. The grown-ups page shows the current lesson, best speed, accuracy, and tricky keys."]),
+    h("p", {}, ["Ten Racer runs inside Playroom too. It is a racing game for adding and subtracting within 20. Coins, car upgrades, trophies, and open tracks are saved with that child's progress. The horn sound is made on this device. Nothing is recorded."]),
     h("p", {}, ["A game opened on its own, not from Playroom, keeps using its own storage on that device. Playroom doesn't see that."]),
     h("h2", {}, ["Who can see it"]),
     h("p", {}, ["Each family's data is stored separately. A signed-in grown-up can see only their own players. A game can read and write progress only for the kid who just opened it, and only for that game, for a few hours. Another family's login cannot open it."]),
@@ -1042,6 +1049,9 @@ function pageFor(path: string): HTMLElement {
   if (path === "/play/key-quest") {
     return keyQuestPage({ nickname: state.session.kid?.nickname ?? "", onExit: () => go("/play") });
   }
+  if (path === "/play/ten-racer") {
+    return tenRacerPage({ onExit: () => go("/play") });
+  }
   if (path === "/parents") return parentsPage();
   if (path === "/parents/kids/new") return kidPage(null);
   if (path === "/privacy") return privacyPage();
@@ -1057,6 +1067,7 @@ function titleFor(path: string): string {
   if (path === "/play/twin-texts") return "Twin Texts · Playroom";
   if (path === "/play/story-sounds") return "Story Sounds · Playroom";
   if (path === "/play/key-quest") return "Key Quest · Playroom";
+  if (path === "/play/ten-racer") return "Ten Racer · Playroom";
   if (path === "/parents" || path.startsWith("/parents/")) return "Grown-ups · Playroom";
   if (path === "/signin") return "Sign in · Playroom";
   if (path === "/privacy") return "Privacy · Playroom";

@@ -4,7 +4,7 @@ A shareable shelf of learning games for families. One grown-up login, a picture 
 
 There are no ads and no third-party analytics. Most games live on their own sites. Playroom launches them and, when a game opts in, stores that child's progress. A game opened on its own keeps using its own `localStorage`. See [INTEGRATION.md](INTEGRATION.md).
 
-Proof Picker, Twin Texts, Story Sounds, and Key Quest are part of this site. A kid opens them from the shelf, and progress is saved for the kid who is playing.
+Proof Picker, Twin Texts, Story Sounds, Key Quest, and Ten Racer are part of this site. A kid opens them from the shelf, and progress is saved for the kid who is playing.
 
 Games on the shelf today:
 
@@ -16,6 +16,7 @@ Games on the shelf today:
 - Twin Texts — compare two short passages, around age 9. Plays in Playroom.
 - Story Sounds — reading and phonics, around age 6. Listen, then tap. Plays in Playroom.
 - Key Quest — typing practice for a reader around age 9. Plays in Playroom. It needs a keyboard.
+- Ten Racer — addition and subtraction within 20, around age 6. Correct answers earn coins for a garage. Plays in Playroom. Read aloud uses the device's own voice. There is no timer.
 
 ## Roadmap
 
@@ -50,7 +51,7 @@ If two devices save the same game at the same moment, the last save wins. That m
 | --- | --- |
 | `games.config.ts` | The shelf. Add a tile here. |
 | `src/` | The static site. |
-| `src/games/` | Proof Picker, Twin Texts, Story Sounds, and Key Quest. |
+| `src/games/` | Proof Picker, Twin Texts, Story Sounds, Key Quest, and Ten Racer. |
 | `public/kids-hub.js` | The one script an outside game includes. |
 | `netlify/functions/` | The API and the Identity delete hook. |
 | `shared/` | Token, PIN, and storage rules. Tests call these directly. |
@@ -83,7 +84,7 @@ Netlify Identity does not complete signup or login under `netlify dev`. Email si
 
 `npm run dev` starts Vite alone. Use `npx netlify dev` when you want the API and saved progress.
 
-To try Proof Picker, Twin Texts, Story Sounds, or Key Quest, use `npx netlify dev`, open http://localhost:8888, choose **Local preview**, add a player, and open the game from the shelf. Read aloud uses the browser's own voice. Nothing is recorded. Story Sounds does not use a microphone. Key Quest needs a keyboard.
+To try Proof Picker, Twin Texts, Story Sounds, Key Quest, or Ten Racer, use `npx netlify dev`, open http://localhost:8888, choose **Local preview**, add a player, and open the game from the shelf. Read aloud uses the browser's own voice. Nothing is recorded. Story Sounds does not use a microphone. Key Quest needs a keyboard. Ten Racer has no timer.
 
 ## Tests
 
@@ -91,7 +92,7 @@ To try Proof Picker, Twin Texts, Story Sounds, or Key Quest, use `npx netlify de
 npm test
 ```
 
-The tests cover token signing, expiry, and tampering, PIN lockout, the launch-code exchange, CORS limited to registered game origins, and two families that cannot read or delete each other's players or progress. They also check the reading games: original passages, proof lines versus nearby traps, Story Sounds rounds and word lists, and progress saved per kid. Key Quest tests cover accuracy, words per minute, stars, lesson unlocks, and tricky keys. They do not need a Netlify account.
+The tests cover token signing, expiry, and tampering, PIN lockout, the launch-code exchange, CORS limited to registered game origins, and two families that cannot read or delete each other's players or progress. They also check the reading games: original passages, proof lines versus nearby traps, Story Sounds rounds and word lists, and progress saved per kid. Key Quest tests cover accuracy, words per minute, stars, lesson unlocks, and tricky keys. Ten Racer tests cover question generators, coins, garage purchases, and saved progress. They do not need a Netlify account.
 
 ## Build
 

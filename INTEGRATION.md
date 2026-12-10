@@ -1,6 +1,6 @@
 # Connecting a game to Playroom
 
-Proof Picker, Twin Texts, Story Sounds, and Key Quest are part of this site. They are not separate sites, and they do not use the script below. A kid opens them from the shelf. Progress is saved for the kid who is playing, with the same level, score, badges, and state the grown-ups page already shows.
+Proof Picker, Twin Texts, Story Sounds, Key Quest, and Ten Racer are part of this site. They are not separate sites, and they do not use the script below. A kid opens them from the shelf. Progress is saved for the kid who is playing, with the same level, score, badges, and state the grown-ups page already shows.
 
 Every other game stays on its own site. A game keeps working when someone opens it directly: it uses whatever `localStorage` it already uses. When a child opens it from Playroom, the game can also load and save that child's progress on Playroom.
 
