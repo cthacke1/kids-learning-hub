@@ -36,6 +36,13 @@ export async function loadReadingState(gameId: string): Promise<{ state: Reading
   }
 }
 
+export async function saveHereProgress(
+  gameId: string,
+  progress: { level: number | string; score: number; badges: string[]; state: Record<string, unknown> },
+): Promise<void> {
+  await request(`/api/play/progress/${gameId}`, "PUT", progress);
+}
+
 export async function saveGameProgress(gameId: string, state: ReadingState, pool: PoolItem[], badges: string[]): Promise<void> {
   const payload = {
     level: countMastered(pool),
@@ -46,9 +53,3 @@ export async function saveGameProgress(gameId: string, state: ReadingState, pool
   await request(`/api/play/progress/${gameId}`, "PUT", payload);
 }
 
-export async function saveHereProgress(
-  gameId: string,
-  payload: { level: number | string; score: number; badges: string[]; state: Record<string, unknown> },
-): Promise<void> {
-  await request(`/api/play/progress/${gameId}`, "PUT", payload);
-}

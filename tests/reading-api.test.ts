@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { storyTrickyText } from "../src/games/story-logic";
 import { createHandler, type HandlerOptions } from "../shared/http";
 import { MemoryStore } from "../shared/store";
 
@@ -81,8 +82,9 @@ test("in-Playroom games save progress for the kid who is playing", async () => {
   });
   assert.equal(remote.status, 404);
 
-  const soon = await call(handler, "/api/play/progress/story-sounds", { user: "family-a", cookie: ada.cookie });
-  assert.equal(soon.status, 404);
+  // No game is "coming soon" any more, so check an unknown game id instead.
+  const unknown = await call(handler, "/api/play/progress/not-a-game", { user: "family-a", cookie: ada.cookie });
+  assert.equal(unknown.status, 404);
 
   const launch = await call(handler, "/api/launch", {
     method: "POST",
@@ -137,4 +139,56 @@ test("in-Playroom games save progress for the kid who is playing", async () => {
   assert.equal(samReport?.games.find((game) => game.id === "proof-picker")?.progress, null);
   assert.equal(store.keys().some((key) => key.includes(`${ada.kid.id}/proof-picker`)), true);
   assert.equal(store.keys().some((key) => key.includes("case-cracker") && key.includes(ada.kid.id)), false);
+});
+
+test("story sounds saves the level and tricky sounds for the kid who is playing", async () => {
+  const { handler } = setup();
+  const ada = await playAs(handler, "family-a", "Ada");
+  const sam = await playAs(handler, "family-a", "Sam");
+  const other = await playAs(handler, "family-b", "Max");
+
+  const launch = await call(handler, "/api/launch", {
+    method: "POST",
+    user: "family-a",
+    cookie: ada.cookie,
+    body: { gameId: "story-sounds" },
+  });
+  assert.equal(launch.status, 404);
+
+  const state = {
+    v: 1,
+    stars: 7,
+    skills: { "letter-sounds": { correct: 7, asked: 8 } },
+    misses: { b: 1, said: 2 },
+    tricky: ["said", "b"],
+    rounds: [{ level: "letter-sounds", correct: 7, asked: 8 }],
+    mastered: [],
+  };
+  const saved = await call(handler, "/api/play/progress/story-sounds", {
+    method: "PUT",
+    user: "family-a",
+    cookie: ada.cookie,
+    body: { level: "1 · Letter sounds", score: 7, badges: [], state },
+  });
+  assert.equal(saved.status, 200);
+  const progress = saved.json?.progress as { level: string; score: number; state: { misses: { said: number } } };
+  assert.equal(progress.level, "1 · Letter sounds");
+  assert.equal(progress.score, 7);
+  assert.equal(progress.state.misses.said, 2);
+
+  const sibling = await call(handler, "/api/play/progress/story-sounds", { user: "family-a", cookie: sam.cookie });
+  assert.equal(sibling.json?.progress, null);
+  const outsider = await call(handler, "/api/play/progress/story-sounds", { user: "family-b", cookie: other.cookie });
+  assert.equal(outsider.json?.progress, null);
+
+  const report = await call(handler, "/api/parent/progress", { user: "family-a" });
+  const kids = report.json?.kids as { nickname: string; games: { id: string; progress: { level?: string; state?: unknown } | null }[] }[];
+  const adaStory = kids.find((kid) => kid.nickname === "Ada")?.games.find((game) => game.id === "story-sounds");
+  assert.equal(adaStory?.progress?.level, "1 · Letter sounds");
+  assert.equal(storyTrickyText(adaStory?.progress?.state), "Tricky: said, b");
+  const samStory = kids.find((kid) => kid.nickname === "Sam")?.games.find((game) => game.id === "story-sounds");
+  assert.equal(samStory?.progress, null);
+
+  const hidden = await call(handler, "/api/parent/progress", { user: "family-b" });
+  assert.equal(JSON.stringify(hidden.json).includes("said"), false);
 });

@@ -248,7 +248,7 @@ test("launch links expire, game tokens expire, and coming-soon games do not laun
     method: "POST",
     user: "family-a",
     cookie,
-    body: { gameId: "story-sounds" },
+    body: { gameId: "key-quest" },
   });
   assert.equal(soon.status, 404);
 

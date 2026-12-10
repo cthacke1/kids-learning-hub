@@ -33,7 +33,7 @@ test("game origins and launch urls", () => {
   assert.equal(originAllowed(game, game.origin, false), true);
   assert.equal(originAllowed({ ...game, devOrigins: ["http://localhost:9999"] }, "http://localhost:9999", false), false);
   assert.equal(originAllowed({ ...game, devOrigins: ["http://localhost:9999"] }, "http://localhost:9999", true), true);
-  const soon = findGame("story-sounds");
+  const soon = findGame("key-quest");
   assert.ok(soon);
   assert.equal(originAllowed(soon, "https://example.com", true), false);
   const url = new URL(withLaunchCode("https://case-cracker.netlify.app/?mode=practice", "abc"));

@@ -21,7 +21,7 @@ export type SavedProgress = ProgressSummary & {
 export type ParentGameProgress = {
   id: string;
   title: string;
-  progress: (ProgressSummary & { state: Record<string, unknown> | null }) | null;
+  progress: (ProgressSummary & { state?: Record<string, unknown> | null }) | null;
 };
 
 export type ParentKidReport = PublicKid & {
