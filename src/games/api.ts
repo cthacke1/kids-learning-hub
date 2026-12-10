@@ -52,3 +52,4 @@ export async function saveGameProgress(gameId: string, state: ReadingState, pool
   };
   await request(`/api/play/progress/${gameId}`, "PUT", payload);
 }
+

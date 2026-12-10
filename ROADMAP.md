@@ -8,13 +8,14 @@ Case Cracker, Sparkle Keys, and Crunchleaf are separate sites. They are not conn
 2. Sparkle Keys
 3. Crunchleaf
 
-## Reading practice, in Playroom
+## In Playroom
 
-Proof Picker, Twin Texts, and Story Sounds are built. They run inside this site, use the kid who is playing, and save level, stars, badges, and a state object through Playroom. Passages and word lists live in `src/games/`.
+Proof Picker, Twin Texts, Story Sounds, and Key Quest are built. They run inside this site, use the kid who is playing, and save level, stars, badges, and a state object through Playroom. Passages and word lists live in `src/games/`.
 
 - Proof Picker: answer a question, then tap the line that proves it. Nearby lines that do not prove the answer are the trap. For a reader around age 9.
 - Twin Texts: sort ideas into Passage 1, Passage 2, Both, or Neither, then compare the passages and pick one supporting detail from each. For a reader around age 9.
 - Story Sounds: listen, then tap. Letter sounds, beginning sounds, short-vowel blending, rhymes, sh/ch/th, and common sight words. For a child around age 6. Read aloud uses the device's own voice. The grown-ups page shows the current level and tricky sounds or words.
+- Key Quest: touch-typing lessons for a reader around age 9. Lessons unlock in order, a round passes at 90% accuracy, and there is no countdown. It needs a keyboard. Words and sentences live in `src/games/key-quest-words.ts`.
 
 ## State Scout
 
@@ -22,11 +23,8 @@ Proof Picker, Twin Texts, and Story Sounds are built. They run inside this site,
 
 ## Not built yet
 
-These games are not built. Playroom only lists them, as grey "Coming soon" tiles. Each one will be its own site. When a game exists, add it to `games.config.ts` and connect it with [INTEGRATION.md](INTEGRATION.md).
+Nothing right now. Every planned game is built. When a new game is planned, list it here, then add it to `games.config.ts` and connect it with [INTEGRATION.md](INTEGRATION.md).
 
-## Key Quest
-
-A typing game. Big keys, short words, no timer pressure to start. Progress is a level and a score the game reports back to Playroom.
 
 ## Already on the shelf
 

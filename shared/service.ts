@@ -190,7 +190,7 @@ export class Playroom {
                     score: row.value.score,
                     badges: row.value.badges,
                     lastPlayed: row.value.lastPlayed,
-                    ...(game.id === "story-sounds" ? { state: row.value.state } : {}),
+                    state: row.value.state,
                   }
                 : null,
             };

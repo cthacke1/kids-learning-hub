@@ -82,8 +82,9 @@ test("in-Playroom games save progress for the kid who is playing", async () => {
   });
   assert.equal(remote.status, 404);
 
-  const soon = await call(handler, "/api/play/progress/key-quest", { user: "family-a", cookie: ada.cookie });
-  assert.equal(soon.status, 404);
+  // No game is "coming soon" any more, so check an unknown game id instead.
+  const unknown = await call(handler, "/api/play/progress/not-a-game", { user: "family-a", cookie: ada.cookie });
+  assert.equal(unknown.status, 404);
 
   const launch = await call(handler, "/api/launch", {
     method: "POST",
