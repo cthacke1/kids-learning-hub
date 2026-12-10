@@ -11,19 +11,22 @@ Games on the shelf today:
 - [Case Cracker](https://case-cracker.netlify.app) — detective math, around age 9
 - [Crunchleaf](https://crunchleaf.netlify.app) — number-munching grid math
 - [Sparkle Keys](https://sparkle-keys.netlify.app) — piano practice (the microphone stays on Sparkle Keys' site)
+- [State Scout](https://state-scout-l3c1.netlify.app) — states and capitals
 - Proof Picker — find the line that proves an answer, around age 9. Plays in Playroom.
 - Twin Texts — compare two short passages, around age 9. Plays in Playroom.
 - Story Sounds — reading and phonics, around age 6. Listen, then tap. Plays in Playroom.
 
 ## Roadmap
 
-The three games above are on the shelf and still play on their own sites. Connecting them to saved progress is later work, one game at a time, using [INTEGRATION.md](INTEGRATION.md). Do that in this order:
+Case Cracker, Sparkle Keys, and Crunchleaf are on the shelf and still play on their own sites. Connecting them to saved progress is later work, one game at a time, using [INTEGRATION.md](INTEGRATION.md). Do that in this order:
 
 1. Case Cracker
 2. Sparkle Keys
 3. Crunchleaf
 
-Not built yet, and shown as "Coming soon" tiles: a typing game, and a states and capitals map game. Details are in [ROADMAP.md](ROADMAP.md).
+State Scout is already connected. Its site loads `kids-hub.js` and uses game id `state-scout`.
+
+Not built yet, and shown as "Coming soon" tiles: a typing game. Details are in [ROADMAP.md](ROADMAP.md).
 
 ## How a family uses it
 
