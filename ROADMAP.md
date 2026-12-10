@@ -10,10 +10,11 @@ Case Cracker, Sparkle Keys, and Crunchleaf are separate sites. They are not conn
 
 ## Reading practice, in Playroom
 
-Proof Picker and Twin Texts are built. They run inside this site for a reader around age 9, use the kid who is playing, and save level, stars, badges, and review items through Playroom. Passages are original and live in `src/games/`.
+Proof Picker, Twin Texts, and Story Sounds are built. They run inside this site, use the kid who is playing, and save level, stars, badges, and a state object through Playroom. Passages and word lists live in `src/games/`.
 
-- Proof Picker: answer a question, then tap the line that proves it. Nearby lines that do not prove the answer are the trap.
-- Twin Texts: sort ideas into Passage 1, Passage 2, Both, or Neither, then compare the passages and pick one supporting detail from each.
+- Proof Picker: answer a question, then tap the line that proves it. Nearby lines that do not prove the answer are the trap. For a reader around age 9.
+- Twin Texts: sort ideas into Passage 1, Passage 2, Both, or Neither, then compare the passages and pick one supporting detail from each. For a reader around age 9.
+- Story Sounds: listen, then tap. Letter sounds, beginning sounds, short-vowel blending, rhymes, sh/ch/th, and common sight words. For a child around age 6. Read aloud uses the device's own voice. The grown-ups page shows the current level and tricky sounds or words.
 
 ## State Scout
 
@@ -22,10 +23,6 @@ Proof Picker and Twin Texts are built. They run inside this site for a reader ar
 ## Not built yet
 
 These games are not built. Playroom only lists them, as grey "Coming soon" tiles. Each one will be its own site. When a game exists, add it to `games.config.ts` and connect it with [INTEGRATION.md](INTEGRATION.md).
-
-## Story Sounds
-
-A reading and phonics game for younger kids, around age 6. Short sounds, letters, and tiny stories. It should work without an account of its own: the grown-up is already signed in on Playroom, and the child is the one who tapped their picture.
 
 ## Key Quest
 
