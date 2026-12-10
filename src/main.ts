@@ -28,6 +28,7 @@ import { games, isHere, type Game } from "../games.config";
 import { proofPickerPage } from "./games/proof-picker";
 import { stopSpeaking } from "./games/speech";
 import { twinTextsPage } from "./games/twin-texts";
+import { enabledExternalProviders } from "../shared/providers";
 import { AVATARS } from "../shared/avatars";
 import { avatarMarkup } from "../shared/avatar-art";
 import type { ParentGameProgress, ParentReport, PublicKid, SessionBody } from "../shared/types";
@@ -327,26 +328,14 @@ function identityForm(): HTMLElement {
       void (creating ? createAccount(data) : signIn(data));
     },
   });
+  const providers = enabledExternalProviders(settings.providers);
+  form.append(h("h2", {}, [creating ? "Create a grown-up account" : "Sign in"]));
+  if (providers.length) form.append(providerButtons(providers), h("p", { class: "quiet" }, ["or use email"]));
   form.append(
-    h("h2", {}, [creating ? "Create a grown-up account" : "Sign in"]),
     field("Email", "email", "email", "email", true),
     field("Password", "password", "password", creating ? "new-password" : "current-password", true, "8"),
     h("button", { class: "primary", type: "submit" }, [creating ? "Create account" : "Sign in"]),
   );
-  const providers = (Object.entries(settings.providers) as [AuthProvider, boolean][]).filter(
-    ([name, enabled]) => enabled && name !== "email",
-  );
-  if (providers.length) {
-    const row = h("div", { class: "row" });
-    for (const [name] of providers) {
-      row.append(
-        h("button", { type: "button", class: "text", click: () => oauthLogin(name) }, [
-          `Continue with ${providerLabels[name] ?? name}`,
-        ]),
-      );
-    }
-    form.append(row);
-  }
   const switches = h("div", { class: "row" });
   if (!settings.disableSignup) {
     switches.append(
@@ -364,6 +353,34 @@ function identityForm(): HTMLElement {
   );
   form.append(switches);
   return form;
+}
+
+function providerButtons(providers: string[]): HTMLElement {
+  const block = h("div", { class: "stack" });
+  for (const name of providers) {
+    const provider = name as AuthProvider;
+    block.append(
+      h("button", { type: "button", class: "provider", click: () => startExternalSignIn(provider) }, [
+        `Continue with ${providerLabels[provider] ?? name}`,
+      ]),
+    );
+  }
+  block.append(
+    h("p", { class: "quiet" }, [
+      "That button uses your email for this grown-up login. Playroom keeps the email and does not keep a name, a photo, or anything about a kid.",
+    ]),
+  );
+  return block;
+}
+
+function startExternalSignIn(name: AuthProvider): void {
+  try {
+    oauthLogin(name);
+  } catch (error) {
+    if (error instanceof AuthError && error.message.startsWith("Redirecting")) return;
+    notice = friendly(error, "Couldn't open that sign-in.");
+    render();
+  }
 }
 
 function field(
@@ -969,7 +986,7 @@ function privacyPage(): HTMLElement {
     h("h1", {}, ["Privacy"]),
     h("p", {}, ["Playroom is a shelf of learning games for families. It is not an ad product, and it does not follow kids around the web."]),
     h("h2", {}, ["Who has an account"]),
-    h("p", {}, ["Only a grown-up has a login. That login is an email and a password, handled by Netlify Identity on the site that hosts Playroom. Kids are not asked for an email."]),
+    h("p", {}, ["Only a grown-up has a login, handled by Netlify Identity on the site that hosts Playroom. It can be an email and a password, or Continue with Google when the site owner has turned Google on. A Google login uses the grown-up's email address. Playroom keeps that email and does not keep a Google name, photo, or anything about a kid. Kids are not asked for an email."]),
     h("h2", {}, ["What we store about a kid"]),
     h("p", {}, ["A nickname, a picture chosen from the built-in set, an optional age or grade, an optional 4-digit PIN, and game progress. The PIN is stored as a scrambled code, not as the four digits. We don't ask for photos, voice, location, or a last name."]),
     h("p", {}, ["Sparkle Keys can use a microphone on its own site. Playroom never receives that audio."]),
@@ -1063,6 +1080,16 @@ async function boot(): Promise<void> {
       notice = "";
       go(state.session.kid ? "/play" : "/who", true);
     } else {
+      go("/signin", true);
+    }
+    return;
+  }
+  if (state.callback?.type === "oauth") {
+    if (state.session.parent) {
+      notice = "";
+      go("/who", true);
+    } else {
+      notice = "That sign-in didn't finish. Try again.";
       go("/signin", true);
     }
     return;

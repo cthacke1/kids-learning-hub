@@ -11,7 +11,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/tokens.test.ts tests/store-name.test.ts tests/api.test.ts tests/client.test.ts tests/avatars.test.ts tests/reading-logic.test.ts tests/reading-content.test.ts tests/reading-api.test.ts",
+    "test": "tsx --test tests/tokens.test.ts tests/store-name.test.ts tests/api.test.ts tests/client.test.ts tests/avatars.test.ts tests/reading-logic.test.ts tests/reading-content.test.ts tests/reading-api.test.ts tests/identity-profile.test.ts tests/proof-picker.test.ts",
     "preview": "netlify dev"
   },
   "dependencies": {
@@ -23,6 +23,7 @@
     "@fontsource/fraunces": "^5.3.1",
     "@fontsource/nunito": "^5.3.1",
     "@netlify/vite-plugin": "^3.1.0",
+    "happy-dom": "^20.0.11",
     "netlify-cli": "^27.23.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
