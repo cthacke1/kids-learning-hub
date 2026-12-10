@@ -17,7 +17,7 @@ import {
   type StoryState,
 } from "./story-logic";
 import { canSpeak, speak, speakButton, stopSpeaking } from "./speech";
-import { actionRow, feedbackBox, gameBar, primaryButton, textButton } from "./widgets";
+import { actionRow, backToPlayroom, feedbackBox, gameBar, primaryButton, textButton } from "./widgets";
 
 const GAME_ID = "story-sounds";
 
@@ -29,7 +29,6 @@ export function storySoundsPage(opts: { onExit: () => void; random?: () => numbe
   const host = el("section", { class: "stack story" });
   const live = el("p", { class: "sr-only", role: "status", "aria-live": "polite" });
   const stage = el("div", { class: "stack" });
-  host.append(live, stage);
 
   const random = opts.random ?? Math.random;
   let state: StoryState = parseStoryState(null);
@@ -44,6 +43,8 @@ export function storySoundsPage(opts: { onExit: () => void; random?: () => numbe
     stopSpeaking();
     opts.onExit();
   };
+
+  host.append(backToPlayroom(exit), live, stage);
 
   function say(text: string): void {
     live.textContent = "";
@@ -142,7 +143,7 @@ export function storySoundsPage(opts: { onExit: () => void; random?: () => numbe
     const level = STORY_LEVELS.find((item) => item.id === currentLevel(state)) ?? STORY_LEVELS[0];
     const intro = `${level.title}. ${level.blurb} Tap play.`;
     return el("section", { class: "stack" }, [
-      gameBar({ title: "Story Sounds", stars: state.stars, step: levelLabel(state), onBack: exit }),
+      gameBar({ title: "Story Sounds", stars: state.stars, step: levelLabel(state) }),
       problem ? el("p", { class: "note", role: "status" }, [problem]) : null,
       el("div", { class: "card story-card" }, [
         el("p", { class: "story-emoji", "aria-hidden": "true" }, [level.emoji]),
@@ -181,7 +182,6 @@ export function storySoundsPage(opts: { onExit: () => void; random?: () => numbe
         title: "Story Sounds",
         stars: state.stars,
         step: `${title} · ${part.index + 1} of ${round.length}`,
-        onBack: exit,
       }),
       el("div", { class: "card story-card" }, [
         question.emoji ? el("p", { class: "story-emoji", "aria-hidden": "true" }, [question.emoji]) : null,
@@ -221,7 +221,7 @@ export function storySoundsPage(opts: { onExit: () => void; random?: () => numbe
     const word = part.roundCorrect === 1 ? "star" : "stars";
     const again = () => startRound(playing);
     return el("section", { class: "stack" }, [
-      gameBar({ title: "Story Sounds", stars: state.stars, step: "Round complete", onBack: exit }),
+      gameBar({ title: "Story Sounds", stars: state.stars, step: "Round complete" }),
       el("div", { class: "card story-card" }, [
         el("p", { class: "story-emoji", "aria-hidden": "true" }, [part.badge ? "⭐" : level?.emoji ?? "📖"]),
         el("h2", { class: "story-caption" }, [part.roundCorrect === round.length ? "You got every one!" : "Nice listening!"]),
@@ -239,7 +239,7 @@ export function storySoundsPage(opts: { onExit: () => void; random?: () => numbe
         actionRow([
           next ? primaryButton("Keep going", () => startRound(next.id)) : null,
           next ? textButton("Play again", again) : primaryButton("Play again", again),
-          textButton("Back to games", exit),
+          backToPlayroom(exit),
         ]),
       ]),
       el("p", { class: "quiet save-note" }, [saveNote]),

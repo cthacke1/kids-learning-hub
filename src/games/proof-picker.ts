@@ -15,7 +15,7 @@ import {
 import { proofItems } from "./proof-content";
 import { stopSpeaking, speakButton } from "./speech";
 import type { ProofItem } from "./types";
-import { actionRow, choiceButtons, feedbackBox, gameBar, passageCard, primaryButton, textButton } from "./widgets";
+import { actionRow, backToPlayroom, choiceButtons, feedbackBox, gameBar, passageCard, primaryButton, textButton } from "./widgets";
 
 const GAME_ID = "proof-picker";
 const ROUND = 3;
@@ -53,7 +53,6 @@ export function proofPickerPage(opts: { nickname: string; onExit: () => void }):
   const host = el("section", { class: "stack game" });
   const live = el("p", { class: "sr-only", role: "status", "aria-live": "polite" });
   const stage = el("div", { class: "stack" });
-  host.append(live, stage);
 
   let state: ReadingState = { v: 1, items: {}, skills: {}, stars: 0, sessions: 0, perfect: 0 };
   let problem = "";
@@ -67,6 +66,8 @@ export function proofPickerPage(opts: { nickname: string; onExit: () => void }):
     stopSpeaking();
     opts.onExit();
   };
+
+  host.append(backToPlayroom(exit), live, stage);
 
   function say(text: string): void {
     live.textContent = "";
@@ -268,7 +269,7 @@ export function proofPickerPage(opts: { nickname: string; onExit: () => void }):
     const reviewTitles = proofItems.filter((item) => state.items[item.id]?.review).map((item) => item.title);
     if (phase.name === "intro") {
       return el("section", { class: "stack" }, [
-        gameBar({ title: "Proof Picker", stars: state.stars, step: "About 10 minutes", onBack: exit }),
+        gameBar({ title: "Proof Picker", stars: state.stars, step: "About 10 minutes" }),
         problem ? el("p", { class: "note", role: "status" }, [problem]) : null,
         el("p", { class: "lede" }, [`Hi, ${opts.nickname}. Read a short passage, answer the question, then tap the line that proves it.`]),
         el("p", {}, ["A line can sit right next to the answer and still not prove it. You can ask for a hint."]),
@@ -283,7 +284,7 @@ export function proofPickerPage(opts: { nickname: string; onExit: () => void }):
     if (phase.name === "done") {
       const missed = round.filter((item) => state.items[item.id]?.review).map((item) => item.title);
       return el("section", { class: "stack" }, [
-        gameBar({ title: "Proof Picker", stars: state.stars, step: "Round complete", onBack: exit }),
+        gameBar({ title: "Proof Picker", stars: state.stars, step: "Round complete" }),
         el("p", { class: "lede" }, [`You earned ${roundStars} ${roundStars === 1 ? "star" : "stars"} this round.`]),
         el("ul", { class: "skill-list" }, [
           el("li", {}, [skillLine(state, "context-clue")]),
@@ -294,7 +295,7 @@ export function proofPickerPage(opts: { nickname: string; onExit: () => void }):
           : el("p", {}, ["Nothing from this round needs a replay. You can play another set of passages."]),
         el("p", { class: "quiet" }, [`Passages mastered: ${countMastered(pool())} of ${proofItems.length}.`]),
         el("p", { class: "quiet save-note" }, [saveNote]),
-        actionRow([primaryButton("Play another round", startRound), textButton("Back to games", exit)]),
+        actionRow([primaryButton("Play another round", startRound), backToPlayroom(exit)]),
       ]);
     }
 
@@ -304,7 +305,7 @@ export function proofPickerPage(opts: { nickname: string; onExit: () => void }):
     const hinted = phase.name === "b" && phase.revealed ? item.proof : phase.hint >= 2 ? [...item.hintLines] : [];
     const questionRead = speakButton("Read the question", prompt);
     return el("section", { class: "stack" }, [
-      gameBar({ title: "Proof Picker", stars: state.stars, step: `Passage ${phase.index + 1} of ${round.length} · ${part}`, onBack: exit }),
+      gameBar({ title: "Proof Picker", stars: state.stars, step: `Passage ${phase.index + 1} of ${round.length} · ${part}` }),
       passageCard({
         kicker: `${item.kind === "poem" ? "Poem" : "Article"} · ${topicLabel(item.topic)}`,
         title: item.title,

@@ -2,9 +2,20 @@ import type { PassageKind } from "./types";
 import { el } from "./dom";
 import { speakButton } from "./speech";
 
-export function gameBar(opts: { title: string; stars: number; step: string; onBack: () => void }): HTMLElement {
+export function backToPlayroom(onBack: () => void): HTMLAnchorElement {
+  return el("a", {
+    class: "back-playroom",
+    href: "/play",
+    "aria-label": "Back to Playroom",
+    click: (event) => {
+      event.preventDefault();
+      onBack();
+    },
+  }, ["🏠 Back to Playroom"]);
+}
+
+export function gameBar(opts: { title: string; stars: number; step: string }): HTMLElement {
   return el("div", { class: "game-bar" }, [
-    el("button", { type: "button", class: "text", click: opts.onBack }, ["Back to games"]),
     el("div", { class: "game-bar-copy" }, [
       el("h1", {}, [opts.title]),
       el("p", { class: "game-step" }, [opts.step]),
