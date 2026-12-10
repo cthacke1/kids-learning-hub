@@ -141,6 +141,20 @@ export const games: Game[] = [
     placement: "here",
     path: "/play/key-quest",
   },
+  {
+    id: "ten-racer",
+    title: "Ten Racer",
+    tagline: "Race and add within 20",
+    url: "",
+    origin: "",
+    audience: "Around age 6",
+    note: "Plays in Playroom",
+    hue: 16,
+    emoji: "🏎️",
+    status: "ready",
+    placement: "here",
+    path: "/play/ten-racer",
+  },
 ];
 
 function assertGames(list: Game[]) {

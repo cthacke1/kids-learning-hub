@@ -6,6 +6,7 @@ import { games, isHere } from "../games.config";
 import { keyQuestPage } from "../src/games/key-quest";
 import { proofPickerPage } from "../src/games/proof-picker";
 import { storySoundsPage } from "../src/games/story-sounds";
+import { tenRacerPage } from "../src/games/ten-racer";
 import { twinTextsPage } from "../src/games/twin-texts";
 
 const source = readFileSync(new URL("../public/kids-hub.js", import.meta.url), "utf8");
@@ -249,6 +250,7 @@ test("each in-Playroom game shows Back to Playroom and it leaves the game", asyn
     "twin-texts": (onExit) => twinTextsPage({ nickname: "Player", onExit }),
     "story-sounds": (onExit) => storySoundsPage({ onExit }),
     "key-quest": (onExit) => keyQuestPage({ nickname: "Player", onExit }),
+    "ten-racer": (onExit) => tenRacerPage({ onExit }),
   };
 
   try {

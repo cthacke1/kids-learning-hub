@@ -10,12 +10,13 @@ Case Cracker, Sparkle Keys, and Crunchleaf are separate sites. They are not conn
 
 ## In Playroom
 
-Proof Picker, Twin Texts, Story Sounds, and Key Quest are built. They run inside this site, use the kid who is playing, and save level, stars, badges, and a state object through Playroom. Passages and word lists live in `src/games/`.
+Proof Picker, Twin Texts, Story Sounds, Key Quest, and Ten Racer are built. They run inside this site, use the kid who is playing, and save level, stars, badges, and a state object through Playroom. Passages and word lists live in `src/games/`.
 
 - Proof Picker: answer a question, then tap the line that proves it. Nearby lines that do not prove the answer are the trap. For a reader around age 9.
 - Twin Texts: sort ideas into Passage 1, Passage 2, Both, or Neither, then compare the passages and pick one supporting detail from each. For a reader around age 9.
 - Story Sounds: listen, then tap. Letter sounds, beginning sounds, short-vowel blending, rhymes, sh/ch/th, and common sight words. For a child around age 6. Read aloud uses the device's own voice. The grown-ups page shows the current level and tricky sounds or words.
 - Key Quest: touch-typing lessons for a reader around age 9. Lessons unlock in order, a round passes at 90% accuracy, and there is no countdown. It needs a keyboard. Words and sentences live in `src/games/key-quest-words.ts`.
+- Ten Racer: a racing game for adding and subtracting within 20, for a child around age 6. Each track is one fact-fluency idea. A race is 8 questions with no timer. Correct answers earn coins to spend on a car in the garage. Seven or more first-try answers on two races earns that track's trophy and opens the next track. Read aloud uses the device's own voice. The horn is generated on the device.
 
 ## State Scout
 

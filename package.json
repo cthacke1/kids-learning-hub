@@ -11,7 +11,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/tokens.test.ts tests/store-name.test.ts tests/api.test.ts tests/client.test.ts tests/back-playroom.test.ts tests/avatars.test.ts tests/reading-logic.test.ts tests/reading-content.test.ts tests/reading-api.test.ts tests/story-logic.test.ts tests/story-content.test.ts tests/story-sounds.test.ts tests/identity-profile.test.ts tests/proof-picker.test.ts tests/key-quest.test.ts",
+    "test": "tsx --test tests/tokens.test.ts tests/store-name.test.ts tests/api.test.ts tests/client.test.ts tests/back-playroom.test.ts tests/avatars.test.ts tests/reading-logic.test.ts tests/reading-content.test.ts tests/reading-api.test.ts tests/story-logic.test.ts tests/story-content.test.ts tests/story-sounds.test.ts tests/identity-profile.test.ts tests/proof-picker.test.ts tests/key-quest.test.ts tests/ten-racer.test.ts",
     "preview": "netlify dev"
   },
   "dependencies": {
