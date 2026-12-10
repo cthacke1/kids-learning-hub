@@ -44,6 +44,7 @@ type PartB = {
   bFirst: boolean;
   feedback: Feedback | null;
   revealed: boolean;
+  awarded: boolean;
 };
 
 type Phase = { name: "loading" } | { name: "intro" } | { name: "done" } | PartA | PartB;
@@ -103,15 +104,19 @@ export function proofPickerPage(opts: { nickname: string; onExit: () => void }):
     draw("h2, h1");
   }
 
-  async function persist(): Promise<void> {
-    try {
-      await saveGameProgress(GAME_ID, state, pool(), proofBadgeLabels(state));
-      saveNote = "Saved";
-    } catch {
-      saveNote = "Not saved yet. Finish another passage on this page to try again.";
-    }
-    const note = stage.querySelector(".save-note");
-    if (note) note.textContent = saveNote;
+  let saveTail: Promise<void> = Promise.resolve();
+
+  function persist(): void {
+    saveTail = saveTail.catch(() => undefined).then(async () => {
+      try {
+        await saveGameProgress(GAME_ID, state, pool(), proofBadgeLabels(state));
+        saveNote = "Saved";
+      } catch {
+        saveNote = "Not saved yet. Finish another passage on this page to try again.";
+      }
+      const note = stage.querySelector(".save-note");
+      if (note) note.textContent = saveNote;
+    });
   }
 
   function starPoints(id: string, aFirst: boolean, bFirst: boolean, cleared: boolean): number {
@@ -125,8 +130,10 @@ export function proofPickerPage(opts: { nickname: string; onExit: () => void }):
     return 0;
   }
 
-  function finishItem(part: PartB): void {
+  function settle(part: PartB): PartB {
+    if (!part.revealed || part.awarded) return part;
     const item = round[part.index];
+    if (!item) return part;
     const cleared = part.aOk && part.bOk;
     if (!cleared) roundMisses += 1;
     const before = state.stars;
@@ -138,15 +145,21 @@ export function proofPickerPage(opts: { nickname: string; onExit: () => void }):
       review: !cleared,
     });
     roundStars += state.stars - before;
+    persist();
+    return { ...part, awarded: true };
+  }
+
+  function finishItem(part: PartB): void {
+    settle(part);
     const last = part.index + 1 >= round.length;
     if (last) {
       state = finishSession(state, roundMisses === 0);
       phase = { name: "done" };
+      persist();
     } else {
       phase = { name: "a", index: part.index + 1, picked: null, submits: 0, hint: 0, feedback: null, revealed: false };
     }
     draw(last ? "h1" : "h2");
-    void persist();
   }
 
   function onCheckA(): void {
@@ -168,6 +181,7 @@ export function proofPickerPage(opts: { nickname: string; onExit: () => void }):
         bFirst: false,
         feedback: { tone: "good", text: "Yes. Now Part B: tap the line that proves it." },
         revealed: false,
+        awarded: false,
       };
       say("Yes. Now find the line that proves it.");
       draw(".feedback");
@@ -197,6 +211,7 @@ export function proofPickerPage(opts: { nickname: string; onExit: () => void }):
       bFirst: false,
       feedback: null,
       revealed: false,
+      awarded: false,
     };
     draw("h2");
   }
@@ -215,14 +230,14 @@ export function proofPickerPage(opts: { nickname: string; onExit: () => void }):
     }
     if (result === "exact") {
       const text = `Yes. ${item.prove}`;
-      phase = {
+      phase = settle({
         ...part,
         submits: part.submits + 1,
         bOk: true,
         bFirst: part.submits === 0,
         revealed: true,
         feedback: { tone: "good", text },
-      };
+      });
       say(text);
       draw(".feedback");
       return;
@@ -235,7 +250,13 @@ export function proofPickerPage(opts: { nickname: string; onExit: () => void }):
         ? "You found a line that helps. Another line also proves it."
         : "Look for the line that shows the answer, not just a line that is nearby.";
     if (submits >= 3) text = `${text} ${item.prove}`;
-    phase = { ...part, submits, revealed: submits >= 3, hint: Math.max(part.hint, 1), feedback: { tone: "try", text } };
+    phase = settle({
+      ...part,
+      submits,
+      revealed: submits >= 3,
+      hint: Math.max(part.hint, 1),
+      feedback: { tone: "try", text },
+    });
     say(text);
     draw(".feedback");
   }

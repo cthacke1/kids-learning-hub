@@ -174,7 +174,7 @@ main { padding: 1.5rem 0 3rem; }
 .faces { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .picks { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 
-.face, .pick, .primary, .text, .key {
+.face, .pick, .primary, .text, .key, .provider {
   border: 3px solid var(--line);
   background: var(--card);
 }
@@ -199,7 +199,7 @@ main { padding: 1.5rem 0 3rem; }
 .avatar svg { width: 108px; height: 108px; display: block; }
 .pick .avatar svg, .hello .avatar svg { width: 72px; height: 72px; }
 
-.primary, .text, .key {
+.primary, .text, .key, .provider {
   min-height: 56px;
   border-radius: 16px;
   padding: 0.7rem 1.1rem;
@@ -220,6 +220,13 @@ main { padding: 1.5rem 0 3rem; }
   background: transparent;
   box-shadow: none;
 }
+
+.provider {
+  width: 100%;
+  box-shadow: 0 4px 0 var(--line);
+}
+
+.provider:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--line); }
 
 .row { flex-wrap: wrap; }
 

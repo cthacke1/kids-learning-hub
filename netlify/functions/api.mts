@@ -2,7 +2,8 @@ import type { Config, Context } from "@netlify/functions";
 import { getUser } from "@netlify/identity";
 import { openFamilyStore } from "../../shared/blobs";
 import { createHandler } from "../../shared/http";
-import { accountId, isLocalDevContext } from "../../shared/ids";
+import { parentFromIdentity } from "../../shared/identity-profile";
+import { isLocalDevContext } from "../../shared/ids";
 import { devParentFromCookie } from "../../shared/tokens";
 
 export default async (req: Request, _context: Context) => {
@@ -17,9 +18,7 @@ export default async (req: Request, _context: Context) => {
         const dev = devParentFromCookie(request.headers.get("cookie"), secret, Date.now());
         if (dev) return dev;
       }
-      const user = await getUser();
-      if (!user?.id) return null;
-      return { id: accountId(user.id), email: user.email ?? "" };
+      return parentFromIdentity(await getUser());
     },
   });
   return handler(req);

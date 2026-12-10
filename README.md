@@ -26,7 +26,7 @@ Not built yet, and shown as "Coming soon" tiles: a reading and phonics game for 
 
 ## How a family uses it
 
-1. A grown-up creates an account with email and password.
+1. A grown-up creates an account with email and password, or with Continue with Google when that is turned on.
 2. They add a player: nickname, a built-in picture, optional age or grade, optional 4-digit PIN.
 3. On the tablet, the child taps their picture, enters the PIN if there is one, and picks a game.
 4. The grown-ups page shows each child's level, score, badges, and when they last played.
@@ -35,7 +35,7 @@ Kids do not get emails or passwords. The PIN is stored scrambled. It is a lock o
 
 ## Privacy
 
-The short version is on the site's Privacy page. Playroom stores the grown-up's email (through Netlify Identity), and for each child a nickname, avatar id, optional age or grade, optional PIN hash, and game progress. Families are stored apart: one account cannot read another's players. Production data is in its own blob store, separate from local development.
+The short version is on the site's Privacy page. Playroom stores the grown-up's email (through Netlify Identity), and for each child a nickname, avatar id, optional age or grade, optional PIN hash, and game progress. A Google login is the same kind of account: the email. Playroom does not copy a Google name, photo, or anything about a kid. Families are stored apart: one account cannot read another's players. Production data is in its own blob store, separate from local development.
 
 If two devices save the same game at the same moment, the last save wins. That matches one child playing one game.
 
@@ -74,7 +74,7 @@ npx netlify dev
 
 Open http://localhost:8888. Use **Local preview** on the grown-up sign-in page and any email you like. That sign-in exists only while `netlify dev` is running (`CONTEXT=dev`). It is not available on the deployed site.
 
-Netlify Identity does not complete signup or login under `netlify dev`. Email sign-in, confirmation links, and password reset need the production site after Identity is turned on.
+Netlify Identity does not complete signup or login under `netlify dev`. Email sign-in, Continue with Google, confirmation links, and password reset need the production site after Identity is turned on.
 
 `npm run dev` starts Vite alone. Use `npx netlify dev` when you want the API and saved progress.
 
@@ -111,7 +111,7 @@ That publishes a draft URL. It does not update production unless you add `--prod
 3. Turn on Identity. Open `https://app.netlify.com/projects/YOUR_SITE_NAME/identity` and choose **Enable Identity**.
    - Registration: **Open**, so any family can create a grown-up account. Choose **Invite only** if you want to approve each grown-up yourself.
    - Email confirmation stays on unless you check autoconfirm. Confirmation mail comes from `no-reply@netlify.com` on the free plan. A custom sender is a paid add-on, not required.
-   - External providers (Google, GitHub, and the others) are optional. Turn them on in that same Identity tab. Don't put client ids or secrets in this repo. The sign-in page shows whatever Identity says is enabled.
+   - External providers are optional. To offer Continue with Google, open that same Identity tab, go to Registration → External providers, and turn Google on. Registration stays Open. Google sign-ups are already confirmed by Google, so they skip the email confirmation step and land on Who's playing. The sign-in page asks Identity which providers are enabled and shows Continue with Google only when Google is on. A client id and secret, if you register your own Google app so the consent screen uses your name, go in that dashboard screen. Don't put them in this repo. Turning the provider on does not require a code change. The button reads the live setting.
 4. Create the signing secret and give it to Functions. In the site's environment variables, add `HUB_TOKEN_SECRET`, mark it secret, and include the **Functions** scope. Or from the linked project:
 
    ```bash
