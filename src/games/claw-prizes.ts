@@ -1,0 +1,293 @@
+/**
+ * Original claw-machine prizes. Critters, hockey gear, and game tokens
+ * are drawn here. They are not based on any real team, athlete, or franchise.
+ */
+
+export type PrizeKind = "critter" | "hockey" | "item";
+export type PrizeRarity = "common" | "uncommon" | "rare" | "shiny";
+
+export type PrizeDef = {
+  id: string;
+  name: string;
+  kind: PrizeKind;
+  rarity: PrizeRarity;
+  blurb: string;
+  /** How often this prize is loaded into the machine. */
+  weight: number;
+};
+
+export const PRIZES: readonly PrizeDef[] = [
+  { id: "zippit", name: "Zippit", kind: "critter", rarity: "common", weight: 8, blurb: "A round electric critter with a zigzag tail." },
+  { id: "stick", name: "Hockey stick", kind: "hockey", rarity: "common", weight: 8, blurb: "A stick wrapped in red, black, and white tape." },
+  { id: "star", name: "Gold star", kind: "item", rarity: "common", weight: 8, blurb: "A bright star for your shelf." },
+  { id: "emberkit", name: "Emberkit", kind: "critter", rarity: "common", weight: 8, blurb: "A little fire lizard with a flame tuft." },
+  { id: "puck", name: "Gold puck", kind: "hockey", rarity: "uncommon", weight: 4, blurb: "A heavy gold puck." },
+  { id: "coins", name: "Coin bag", kind: "item", rarity: "common", weight: 8, blurb: "A sack of play coins." },
+  { id: "gusty", name: "Gusty", kind: "hockey", rarity: "uncommon", weight: 4, blurb: "A soft storm plush with a swirly smile." },
+  { id: "bubblo", name: "Bubblo", kind: "critter", rarity: "common", weight: 8, blurb: "A bubbly water pal." },
+  { id: "fernbit", name: "Fernbit", kind: "critter", rarity: "common", weight: 8, blurb: "A sprout with tiny feet." },
+  { id: "dusklet", name: "Dusklet", kind: "critter", rarity: "uncommon", weight: 4, blurb: "A night moth with moon spots." },
+  { id: "craggle", name: "Craggle", kind: "critter", rarity: "common", weight: 8, blurb: "A pebble cub with a mossy cap." },
+  { id: "mistwick", name: "Mistwick", kind: "critter", rarity: "uncommon", weight: 4, blurb: "A fog fox with a cloud tail." },
+  { id: "pipkin", name: "Pipkin", kind: "critter", rarity: "common", weight: 8, blurb: "A seed-shaped little bird." },
+  { id: "jersey", name: "Jersey", kind: "hockey", rarity: "common", weight: 8, blurb: "A red, black, and white jersey with a star." },
+  { id: "mask", name: "Goalie mask", kind: "hockey", rarity: "uncommon", weight: 4, blurb: "A cage mask painted red, black, and white." },
+  { id: "trophy", name: "Trophy cup", kind: "hockey", rarity: "rare", weight: 2, blurb: "A gold cup with red and black ribbons." },
+  { id: "points", name: "Point token", kind: "item", rarity: "common", weight: 8, blurb: "A token worth ten bonus points." },
+  { id: "megastar", name: "Mega star", kind: "item", rarity: "rare", weight: 2, blurb: "A stacked star that glows." },
+  { id: "gem", name: "Gem coin", kind: "item", rarity: "uncommon", weight: 4, blurb: "A six-sided gem coin." },
+  { id: "sundrop", name: "Sundrop", kind: "critter", rarity: "shiny", weight: 1, blurb: "A shiny sun critter. Very rare!" },
+  { id: "prism", name: "Prism star", kind: "item", rarity: "shiny", weight: 1, blurb: "A shiny star that flashes every color." },
+  { id: "glint", name: "Glint puck", kind: "hockey", rarity: "shiny", weight: 1, blurb: "A shiny puck with sparkles in the gold." },
+];
+
+const BY_ID = new Map(PRIZES.map((prize) => [prize.id, prize]));
+
+export function isPrizeId(id: string): boolean {
+  return BY_ID.has(id);
+}
+
+export function prizeById(id: string): PrizeDef | undefined {
+  return BY_ID.get(id);
+}
+
+export function rarityLabel(rarity: PrizeRarity): string {
+  if (rarity === "shiny") return "Shiny!";
+  if (rarity === "rare") return "Rare";
+  if (rarity === "uncommon") return "Uncommon";
+  return "Common";
+}
+
+const NS = "http://www.w3.org/2000/svg";
+
+function svg(tag: string, attrs: Record<string, string>, kids: Node[] = []): SVGElement {
+  const node = document.createElementNS(NS, tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  for (const kid of kids) node.append(kid);
+  return node;
+}
+
+function eyes(cy: string, left = "30", right = "50", r = "3.4"): SVGElement[] {
+  return [
+    svg("circle", { cx: left, cy, r, fill: "#241c16" }),
+    svg("circle", { cx: right, cy, r, fill: "#241c16" }),
+    svg("circle", { cx: String(Number(left) + 1.1), cy: String(Number(cy) - 1), r: "1.1", fill: "#fff" }),
+    svg("circle", { cx: String(Number(right) + 1.1), cy: String(Number(cy) - 1), r: "1.1", fill: "#fff" }),
+  ];
+}
+
+function smile(d: string): SVGElement {
+  return svg("path", { d, fill: "none", stroke: "#241c16", "stroke-width": "2", "stroke-linecap": "round" });
+}
+
+function sparkles(): SVGElement[] {
+  const star = (x: string, y: string) => svg("path", {
+    d: `M${x} ${Number(y) - 4} L${Number(x) + 1.1} ${Number(y) - 1} L${Number(x) + 4} ${y} L${Number(x) + 1.1} ${Number(y) + 1} L${x} ${Number(y) + 4} L${Number(x) - 1.1} ${Number(y) + 1} L${Number(x) - 4} ${y} L${Number(x) - 1.1} ${Number(y) - 1} Z`,
+    fill: "#fff6c2",
+    stroke: "#e2b23a",
+    "stroke-width": "0.6",
+  });
+  return [star("14", "16"), star("66", "18"), star("68", "62")];
+}
+
+function canvas(kids: Node[], shiny: boolean): SVGSVGElement {
+  const root = svg("svg", { viewBox: "0 0 80 80", class: shiny ? "prize-art shiny" : "prize-art" }, shiny ? [...kids, ...sparkles()] : kids);
+  root.setAttribute("aria-hidden", "true");
+  return root as SVGSVGElement;
+}
+
+function drawPrize(id: string): Node[] {
+  switch (id) {
+    case "zippit":
+      return [
+        svg("ellipse", { cx: "40", cy: "48", rx: "22", ry: "20", fill: "#ffd84a" }),
+        svg("ellipse", { cx: "22", cy: "28", rx: "8", ry: "10", fill: "#ffd84a", stroke: "#241c16", "stroke-width": "2" }),
+        svg("ellipse", { cx: "58", cy: "28", rx: "8", ry: "10", fill: "#ffd84a", stroke: "#241c16", "stroke-width": "2" }),
+        svg("path", { d: "M20 24 h6 M56 24 h6", stroke: "#1d4e89", "stroke-width": "2" }),
+        svg("circle", { cx: "27", cy: "54", r: "4", fill: "#2eb8b0" }),
+        svg("circle", { cx: "53", cy: "54", r: "4", fill: "#2eb8b0" }),
+        ...eyes("44", "32", "48"),
+        svg("path", { d: "M36 54 h8", stroke: "#241c16", "stroke-width": "2", "stroke-linecap": "round" }),
+        svg("rect", { x: "37", y: "54", width: "3", height: "4", rx: "1", fill: "#fff" }),
+        svg("rect", { x: "41", y: "54", width: "3", height: "4", rx: "1", fill: "#fff" }),
+        svg("path", { d: "M58 58 l10 8 l-2 -10 l8 -2 l-10 2 z", fill: "#f2a202", stroke: "#241c16", "stroke-width": "1.5" }),
+      ];
+    case "emberkit":
+      return [
+        svg("ellipse", { cx: "40", cy: "50", rx: "24", ry: "16", fill: "#ff7a32" }),
+        svg("ellipse", { cx: "40", cy: "54", rx: "14", ry: "8", fill: "#ffe3c4" }),
+        svg("circle", { cx: "22", cy: "40", r: "10", fill: "#ff7a32" }),
+        svg("path", { d: "M16 28 q6 -14 12 0 q-8 2 -12 0 z", fill: "#ffb703" }),
+        svg("path", { d: "M18 30 q4 -8 8 0", fill: "#fff3c4" }),
+        svg("circle", { cx: "30", cy: "44", r: "3", fill: "#6b3a8c" }),
+        svg("circle", { cx: "48", cy: "46", r: "3", fill: "#6b3a8c" }),
+        ...eyes("38", "18", "26", "2.2"),
+        smile("M16 44 Q22 48 26 43"),
+        svg("path", { d: "M60 48 q14 2 12 10 q-8 -2 -12 -10 z", fill: "#ff7a32" }),
+        svg("ellipse", { cx: "24", cy: "62", rx: "5", ry: "3", fill: "#ff7a32" }),
+        svg("ellipse", { cx: "36", cy: "64", rx: "5", ry: "3", fill: "#ff7a32" }),
+        svg("ellipse", { cx: "50", cy: "64", rx: "5", ry: "3", fill: "#ff7a32" }),
+      ];
+    case "bubblo":
+      return [
+        svg("ellipse", { cx: "40", cy: "46", rx: "20", ry: "22", fill: "#4aa3ff" }),
+        svg("ellipse", { cx: "32", cy: "36", rx: "6", ry: "8", fill: "#d7efff", opacity: "0.8" }),
+        ...eyes("44"),
+        smile("M32 54 Q40 60 48 54"),
+        svg("circle", { cx: "18", cy: "28", r: "5", fill: "none", stroke: "#d7efff", "stroke-width": "2" }),
+        svg("circle", { cx: "62", cy: "24", r: "4", fill: "none", stroke: "#d7efff", "stroke-width": "2" }),
+        svg("path", { d: "M22 62 q6 8 4 0 M54 62 q6 8 4 0", fill: "#2b7de0" }),
+      ];
+    case "fernbit":
+      return [
+        svg("circle", { cx: "40", cy: "48", r: "18", fill: "#67b85c" }),
+        svg("path", { d: "M40 30 q-14 -16 -4 -22 q8 8 4 22 z", fill: "#2f8f4e" }),
+        svg("path", { d: "M40 30 q14 -16 4 -22 q-8 8 -4 22 z", fill: "#3eaf62" }),
+        ...eyes("48"),
+        smile("M33 56 Q40 62 47 56"),
+        svg("ellipse", { cx: "28", cy: "66", rx: "5", ry: "3", fill: "#8a5a34" }),
+        svg("ellipse", { cx: "52", cy: "66", rx: "5", ry: "3", fill: "#8a5a34" }),
+      ];
+    case "dusklet":
+      return [
+        svg("ellipse", { cx: "24", cy: "44", rx: "16", ry: "12", fill: "#6c4ab6", transform: "rotate(-20 24 44)" }),
+        svg("ellipse", { cx: "56", cy: "44", rx: "16", ry: "12", fill: "#6c4ab6", transform: "rotate(20 56 44)" }),
+        svg("ellipse", { cx: "40", cy: "46", rx: "10", ry: "14", fill: "#b9a2e8" }),
+        svg("circle", { cx: "24", cy: "42", r: "4", fill: "#f4e7a1" }),
+        svg("circle", { cx: "56", cy: "42", r: "4", fill: "#f4e7a1" }),
+        ...eyes("44", "36", "44", "2.4"),
+        svg("path", { d: "M36 22 q4 -10 0 -2 M44 22 q-4 -10 0 -2", stroke: "#241c16", fill: "none", "stroke-width": "1.6" }),
+      ];
+    case "craggle":
+      return [
+        svg("ellipse", { cx: "40", cy: "48", rx: "22", ry: "18", fill: "#8d8f99" }),
+        svg("path", { d: "M26 36 q14 -16 28 0 q-8 -6 -28 0 z", fill: "#3eaf62" }),
+        ...eyes("48"),
+        smile("M32 56 Q40 62 48 56"),
+        svg("ellipse", { cx: "24", cy: "64", rx: "6", ry: "4", fill: "#6e707a" }),
+        svg("ellipse", { cx: "56", cy: "64", rx: "6", ry: "4", fill: "#6e707a" }),
+      ];
+    case "mistwick":
+      return [
+        svg("ellipse", { cx: "36", cy: "48", rx: "16", ry: "14", fill: "#d5e4f2" }),
+        svg("path", { d: "M24 36 l6 -12 l6 12 M36 34 l5 -10 l6 10", fill: "#d5e4f2", stroke: "#241c16", "stroke-width": "1.4" }),
+        svg("path", { d: "M48 50 q16 0 18 10 q-10 2 -18 -4 z", fill: "#eef6fb" }),
+        ...eyes("46", "30", "42", "2.6"),
+        smile("M30 54 Q36 58 42 54"),
+        svg("ellipse", { cx: "58", cy: "58", rx: "8", ry: "6", fill: "#fff", opacity: "0.85" }),
+      ];
+    case "pipkin":
+      return [
+        svg("ellipse", { cx: "40", cy: "46", rx: "16", ry: "20", fill: "#f3e2b8" }),
+        svg("path", { d: "M52 46 l14 4 l-14 6 z", fill: "#f2a202" }),
+        svg("path", { d: "M30 22 q10 -12 14 4", fill: "#e25b32" }),
+        ...eyes("42", "34", "46", "2.8"),
+        svg("ellipse", { cx: "32", cy: "66", rx: "5", ry: "3", fill: "#f2a202" }),
+        svg("ellipse", { cx: "48", cy: "66", rx: "5", ry: "3", fill: "#f2a202" }),
+      ];
+    case "sundrop":
+      return [
+        svg("circle", { cx: "40", cy: "42", r: "16", fill: "#ffd23a" }),
+        svg("path", { d: "M40 8 v10 M40 66 v8 M14 42 h10 M56 42 h12 M22 20 l7 7 M51 51 l7 7 M58 20 l-7 7 M29 51 l-7 7", stroke: "#f2a202", "stroke-width": "3", "stroke-linecap": "round" }),
+        ...eyes("40", "34", "46", "2.6"),
+        smile("M34 48 Q40 54 46 48"),
+      ];
+    case "stick":
+      return [
+        svg("rect", { x: "46", y: "8", width: "8", height: "48", rx: "3", fill: "#1a1a1a", transform: "rotate(18 50 32)" }),
+        svg("path", { d: "M18 58 q8 -16 28 -8 q6 4 4 10 q-16 6 -32 -2 z", fill: "#d0122d" }),
+        svg("path", { d: "M22 56 h16", stroke: "#fff", "stroke-width": "3" }),
+        svg("path", { d: "M24 60 h10", stroke: "#1a1a1a", "stroke-width": "2" }),
+      ];
+    case "puck":
+      return [
+        svg("ellipse", { cx: "40", cy: "36", rx: "22", ry: "10", fill: "#f2c14e" }),
+        svg("path", { d: "M18 36 v12 q0 12 22 12 q22 0 22 -12 v-12 q-22 12 -44 0 z", fill: "#d9a441" }),
+        svg("ellipse", { cx: "40", cy: "36", rx: "22", ry: "10", fill: "none", stroke: "#241c16", "stroke-width": "2" }),
+        svg("ellipse", { cx: "34", cy: "34", rx: "6", ry: "3", fill: "#fff6d0", opacity: "0.8" }),
+      ];
+    case "gusty":
+      return [
+        svg("ellipse", { cx: "40", cy: "46", rx: "22", ry: "16", fill: "#f7f7f7" }),
+        svg("circle", { cx: "24", cy: "44", r: "10", fill: "#f7f7f7" }),
+        svg("circle", { cx: "40", cy: "36", r: "12", fill: "#f7f7f7" }),
+        svg("circle", { cx: "56", cy: "44", r: "10", fill: "#f7f7f7" }),
+        svg("path", { d: "M18 54 q22 10 44 0", fill: "none", stroke: "#d0122d", "stroke-width": "6", "stroke-linecap": "round" }),
+        ...eyes("44"),
+        smile("M34 52 Q40 58 46 52"),
+        svg("path", { d: "M58 28 q8 4 0 10 q6 -2 4 -8 z", fill: "#1a1a1a" }),
+      ];
+    case "jersey":
+      return [
+        svg("path", { d: "M24 28 l8 -8 h16 l8 8 l8 6 v36 h-48 v-36 z", fill: "#d0122d" }),
+        svg("path", { d: "M24 28 l-8 8 l6 6 l10 -8 z M56 28 l8 8 l-6 6 l-10 -8 z", fill: "#1a1a1a" }),
+        svg("path", { d: "M28 46 h24 M28 54 h24 M28 62 h24", stroke: "#fff", "stroke-width": "4" }),
+        svg("path", { d: "M40 22 l4 8 l-8 0 z", fill: "#fff", stroke: "#241c16", "stroke-width": "1" }),
+      ];
+    case "mask":
+      return [
+        svg("path", { d: "M40 12 q22 0 24 22 q2 24 -24 34 q-26 -10 -24 -34 q2 -22 24 -22 z", fill: "#f4f4f4", stroke: "#241c16", "stroke-width": "2" }),
+        svg("path", { d: "M18 30 h44 M20 40 h40 M24 50 h32", stroke: "#1a1a1a", "stroke-width": "2" }),
+        svg("path", { d: "M40 12 v18", stroke: "#d0122d", "stroke-width": "6" }),
+        svg("path", { d: "M22 24 q18 6 36 0", fill: "none", stroke: "#1a1a1a", "stroke-width": "4" }),
+      ];
+    case "trophy":
+      return [
+        svg("path", { d: "M28 18 h24 v16 q0 12 -12 16 q-12 -4 -12 -16 z", fill: "#f2c14e", stroke: "#241c16", "stroke-width": "2" }),
+        svg("path", { d: "M28 24 q-12 2 -10 12 q10 0 10 -8 z M52 24 q12 2 10 12 q-10 0 -10 -8 z", fill: "#f2c14e", stroke: "#241c16", "stroke-width": "2" }),
+        svg("rect", { x: "36", y: "50", width: "8", height: "10", fill: "#d9a441" }),
+        svg("rect", { x: "26", y: "60", width: "28", height: "8", rx: "2", fill: "#1a1a1a" }),
+        svg("path", { d: "M26 68 h28", stroke: "#d0122d", "stroke-width": "3" }),
+      ];
+    case "glint":
+      return [
+        ...drawPrize("puck"),
+        svg("path", { d: "M40 28 l2 5 l5 1 l-4 3 l1 5 l-4 -3 l-4 3 l1 -5 l-4 -3 l5 -1 z", fill: "#fff6c2", stroke: "#e2b23a", "stroke-width": "0.6" }),
+      ];
+    case "star":
+      return [
+        svg("path", { d: "M40 10 l7 16 l18 2 l-13 12 l4 18 l-16 -9 l-16 9 l4 -18 l-13 -12 l18 -2 z", fill: "#f2c14e", stroke: "#241c16", "stroke-width": "2" }),
+      ];
+    case "megastar":
+      return [
+        svg("path", { d: "M40 8 l8 16 l18 2 l-14 12 l4 18 l-16 -10 l-16 10 l4 -18 l-14 -12 l18 -2 z", fill: "#f2c14e", stroke: "#241c16", "stroke-width": "2" }),
+        svg("path", { d: "M40 22 l4 8 l9 1 l-7 6 l2 9 l-8 -5 l-8 5 l2 -9 l-7 -6 l9 -1 z", fill: "#fff6c2" }),
+      ];
+    case "prism":
+      return [
+        svg("path", { d: "M40 10 l7 16 l18 2 l-13 12 l4 18 l-16 -9 l-16 9 l4 -18 l-13 -12 l18 -2 z", fill: "#ff8bd2", stroke: "#241c16", "stroke-width": "2" }),
+        svg("path", { d: "M40 18 l5 10 h10 l-8 7 l3 10 l-10 -6 l-10 6 l3 -10 l-8 -7 h10 z", fill: "#7ad0ff" }),
+        svg("path", { d: "M40 28 l3 6 l6 1 l-5 4 l2 6 l-6 -4 l-6 4 l2 -6 l-5 -4 l6 -1 z", fill: "#ffe56a" }),
+      ];
+    case "coins":
+      return [
+        svg("path", { d: "M30 34 h20 l4 26 q-14 10 -28 0 z", fill: "#e7b15a", stroke: "#241c16", "stroke-width": "2" }),
+        svg("path", { d: "M32 34 q8 -12 16 0", fill: "none", stroke: "#241c16", "stroke-width": "2" }),
+        svg("ellipse", { cx: "40", cy: "34", rx: "10", ry: "5", fill: "#f6d98a", stroke: "#241c16", "stroke-width": "2" }),
+        svg("circle", { cx: "28", cy: "46", r: "8", fill: "#f2c14e", stroke: "#241c16", "stroke-width": "2" }),
+        svg("circle", { cx: "48", cy: "50", r: "8", fill: "#f2c14e", stroke: "#241c16", "stroke-width": "2" }),
+        svg("circle", { cx: "36", cy: "62", r: "8", fill: "#f2c14e", stroke: "#241c16", "stroke-width": "2" }),
+        svg("text", { x: "28", y: "49", "text-anchor": "middle", "font-size": "9", "font-weight": "800", fill: "#8a5a12" }, [document.createTextNode("$")]),
+        svg("text", { x: "48", y: "53", "text-anchor": "middle", "font-size": "9", "font-weight": "800", fill: "#8a5a12" }, [document.createTextNode("$")]),
+      ];
+    case "points":
+      return [
+        svg("circle", { cx: "40", cy: "40", r: "24", fill: "#215f86", stroke: "#241c16", "stroke-width": "3" }),
+        svg("circle", { cx: "40", cy: "40", r: "18", fill: "none", stroke: "#fff", "stroke-width": "2" }),
+        svg("text", { x: "40", y: "46", "text-anchor": "middle", "font-size": "16", "font-family": "Nunito, sans-serif", "font-weight": "800", fill: "#fff" }, [document.createTextNode("+10")]),
+      ];
+    case "gem":
+      return [
+        svg("polygon", { points: "40,8 64,28 52,70 28,70 16,28", fill: "#3ec6c2", stroke: "#241c16", "stroke-width": "2" }),
+        svg("polygon", { points: "40,8 64,28 40,36 16,28", fill: "#8ff0ea" }),
+        svg("path", { d: "M16 28 l24 8 l-12 34 M64 28 l-24 8 l12 34 M40 36 v34", fill: "none", stroke: "#241c16", "stroke-width": "1.4" }),
+      ];
+    default:
+      return drawPrize("star");
+  }
+}
+
+export function prizeArt(id: string): SVGSVGElement {
+  const prize = prizeById(id);
+  return canvas(drawPrize(id), prize?.rarity === "shiny");
+}

@@ -1,4 +1,6 @@
 import { loadGameProgress, saveHereProgress } from "./api";
+import { grabReveal, mountClaw, prizeShelf, type ClawMount } from "./claw-machine";
+import { applyGrab, grabSpeech, totalPrizes, type GrabResult } from "./claw-logic";
 import { el } from "./dom";
 import {
   buildRound,
@@ -22,10 +24,20 @@ import { actionRow, backToPlayroom, feedbackBox, gameBar, primaryButton, textBut
 const GAME_ID = "story-sounds";
 
 type Ask = { name: "ask"; index: number; revealed: boolean; correct: boolean };
-type Done = { name: "done"; roundCorrect: number; badge: string | null };
-type Phase = { name: "loading" } | { name: "home" } | Ask | Done;
+type Done = { name: "done"; roundCorrect: number; badge: string | null; grab: GrabResult };
+type Shelf = { name: "shelf"; back: "home" | "done" };
+type Phase = { name: "loading" } | { name: "home" } | { name: "claw" } | Shelf | Ask | Done;
 
-export function storySoundsPage(opts: { onExit: () => void; random?: () => number }): HTMLElement {
+const CLAW_PROMPT = "Move the claw and press the button!";
+
+export function storySoundsPage(opts: {
+  onExit: () => void;
+  random?: () => number;
+  /** Skip the claw's drop animation so a bonus round can finish immediately. */
+  instant?: boolean;
+  /** One-second ticks for the claw timer. Defaults to a real one-second interval. */
+  everySecond?: (tick: () => void) => () => void;
+}): HTMLElement {
   const host = el("section", { class: "stack story" });
   const live = el("p", { class: "sr-only", role: "status", "aria-live": "polite" });
   const stage = el("div", { class: "stack" });
@@ -38,8 +50,13 @@ export function storySoundsPage(opts: { onExit: () => void; random?: () => numbe
   let round: StoryQuestion[] = [];
   let roundCorrect = 0;
   let playing: LevelId = "letter-sounds";
+  let pendingBadge: string | null = null;
+  let doneSnap: Done | null = null;
+  let stopClaw: (() => void) | null = null;
 
   const exit = () => {
+    stopClaw?.();
+    stopClaw = null;
     stopSpeaking();
     opts.onExit();
   };
@@ -54,8 +71,20 @@ export function storySoundsPage(opts: { onExit: () => void; random?: () => numbe
   }
 
   function draw(line?: string): void {
+    stopClaw?.();
+    stopClaw = null;
     stopSpeaking();
-    stage.replaceChildren(view());
+    const mounted: ClawMount | null = phase.name === "claw"
+      ? mountClaw({
+        consecutiveMisses: state.clawMisses,
+        random,
+        instant: opts.instant === true,
+        everySecond: opts.everySecond ?? browserEverySecond,
+        onDone: onClawDone,
+      })
+      : null;
+    stage.replaceChildren(view(mounted?.node ?? null));
+    stopClaw = mounted?.stop ?? null;
     if (!line) return;
     say(line);
     speak(line, 0.88);
@@ -118,16 +147,44 @@ export function storySoundsPage(opts: { onExit: () => void; random?: () => numbe
     const before = state.mastered;
     state = recordRound(state, playing, roundCorrect, round.length);
     const earned = STORY_LEVELS.find((level) => level.id === playing && state.mastered.includes(level.id) && !before.includes(level.id));
-    phase = { name: "done", roundCorrect, badge: earned?.badge ?? null };
+    pendingBadge = earned?.badge ?? null;
+    phase = { name: "claw" };
     persist();
-    const level = STORY_LEVELS.find((item) => item.id === playing);
+    draw(CLAW_PROMPT);
+  }
+
+  function onClawDone(result: GrabResult): void {
+    state = applyGrab(state, result);
+    const part: Done = { name: "done", roundCorrect, badge: pendingBadge, grab: result };
+    doneSnap = part;
+    phase = part;
+    persist();
+    const word = roundCorrect === 1 ? "star" : "stars";
     const praise = roundCorrect === round.length
       ? "You got every one."
       : "Nice try. We'll practice the tricky ones again.";
-    draw(`${praise} You earned ${roundCorrect} ${roundCorrect === 1 ? "star" : "stars"}. ${earned ? `New badge: ${earned.badge}.` : ""} ${level?.title ?? ""}`.trim());
+    const badge = part.badge ? `New badge: ${part.badge}.` : "";
+    draw(`${grabSpeech(result)} ${praise} You earned ${roundCorrect} ${word}. ${badge}`.replace(/\s+/g, " ").trim());
   }
 
-  function view(): HTMLElement {
+  function openShelf(back: "home" | "done"): void {
+    if (phase.name === "done") doneSnap = phase;
+    phase = { name: "shelf", back };
+    const count = totalPrizes(state);
+    draw(count === 0 ? "Your shelf is waiting for a prize." : "Here are your prizes.");
+  }
+
+  function closeShelf(): void {
+    if (phase.name === "shelf" && phase.back === "done" && doneSnap) {
+      phase = doneSnap;
+      draw();
+      return;
+    }
+    phase = { name: "home" };
+    draw();
+  }
+
+  function view(clawNode: HTMLElement | null): HTMLElement {
     if (phase.name === "loading") {
       return el("section", { class: "stack" }, [
         el("h1", {}, ["Story Sounds"]),
@@ -135,6 +192,8 @@ export function storySoundsPage(opts: { onExit: () => void; random?: () => numbe
       ]);
     }
     if (phase.name === "home") return homeView();
+    if (phase.name === "claw") return clawView(clawNode);
+    if (phase.name === "shelf") return shelfView();
     if (phase.name === "done") return doneView(phase);
     return questionView(phase);
   }
@@ -152,6 +211,10 @@ export function storySoundsPage(opts: { onExit: () => void; random?: () => numbe
         spokenLine(intro),
         speakButton("Hear it again", intro, { className: "primary story-hear", rate: 0.88 }),
         primaryButton("Play", () => startRound(level.id)),
+        textButton("Prize shelf", () => openShelf("home")),
+        totalPrizes(state) > 0
+          ? el("p", { class: "quiet" }, [`${totalPrizes(state)} ${totalPrizes(state) === 1 ? "prize" : "prizes"} on your shelf`])
+          : null,
       ]),
       el("div", { class: "story-levels" }, STORY_LEVELS.map(levelButton)),
       el("p", { class: "quiet save-note" }, [saveNote]),
@@ -214,6 +277,23 @@ export function storySoundsPage(opts: { onExit: () => void; random?: () => numbe
     ]);
   }
 
+  function clawView(node: HTMLElement | null): HTMLElement {
+    return el("section", { class: "stack" }, [
+      gameBar({ title: "Story Sounds", stars: state.stars, step: "Claw machine" }),
+      node ?? el("p", {}, ["The claw machine is getting ready."]),
+      el("p", { class: "quiet save-note" }, [saveNote]),
+    ]);
+  }
+
+  function shelfView(): HTMLElement {
+    return el("section", { class: "stack" }, [
+      gameBar({ title: "Story Sounds", stars: state.stars, step: "Prize shelf" }),
+      prizeShelf(state.prizes),
+      actionRow([primaryButton("Back", closeShelf)]),
+      el("p", { class: "quiet save-note" }, [saveNote]),
+    ]);
+  }
+
   function doneView(part: Done): HTMLElement {
     const level = STORY_LEVELS.find((item) => item.id === playing);
     const index = STORY_LEVELS.findIndex((item) => item.id === playing);
@@ -223,7 +303,12 @@ export function storySoundsPage(opts: { onExit: () => void; random?: () => numbe
     return el("section", { class: "stack" }, [
       gameBar({ title: "Story Sounds", stars: state.stars, step: "Round complete" }),
       el("div", { class: "card story-card" }, [
-        el("p", { class: "story-emoji", "aria-hidden": "true" }, [part.badge ? "⭐" : level?.emoji ?? "📖"]),
+        grabReveal(part.grab),
+        part.badge
+          ? el("p", { class: "story-emoji", "aria-hidden": "true" }, ["⭐"])
+          : part.grab.won
+            ? null
+            : el("p", { class: "story-emoji", "aria-hidden": "true" }, [level?.emoji ?? "📖"]),
         el("h2", { class: "story-caption" }, [part.roundCorrect === round.length ? "You got every one!" : "Nice listening!"]),
         el("p", { class: "story-stars-earned", "aria-label": `${part.roundCorrect} ${word} this round` }, [
           `${"★".repeat(part.roundCorrect)}${"☆".repeat(Math.max(0, round.length - part.roundCorrect))}`,
@@ -239,6 +324,7 @@ export function storySoundsPage(opts: { onExit: () => void; random?: () => numbe
         actionRow([
           next ? primaryButton("Keep going", () => startRound(next.id)) : null,
           next ? textButton("Play again", again) : primaryButton("Play again", again),
+          textButton("Prize shelf", () => openShelf("done")),
           backToPlayroom(exit),
         ]),
       ]),
@@ -258,6 +344,11 @@ export function storySoundsPage(opts: { onExit: () => void; random?: () => numbe
   });
 
   return host;
+}
+
+function browserEverySecond(tick: () => void): () => void {
+  const id = window.setInterval(tick, 1000);
+  return () => window.clearInterval(id);
 }
 
 function spokenLine(text: string): HTMLElement | null {
