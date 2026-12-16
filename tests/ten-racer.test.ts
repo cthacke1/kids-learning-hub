@@ -7,6 +7,8 @@ import { HORN_IDS, playHorn } from "../src/games/ten-racer-car";
 import {
   FIRST_TRY_COINS,
   GARAGE,
+  PERF_COST,
+  PERF_MAX,
   RACE_LENGTH,
   RETRY_COINS,
   STORY_NAMES,
@@ -16,9 +18,11 @@ import {
   awardCoins,
   badgeLabels,
   buildRace,
+  buyPerf,
   buyUpgrade,
   coinDelta,
   emptyRacerState,
+  grantCoins,
   grownupFacts,
   isTrackOpen,
   levelLabel,
@@ -28,8 +32,11 @@ import {
   progressPayload,
   recordRace,
   type LevelId,
+  type PerfLevels,
+  type PerfStat,
   type Question,
 } from "../src/games/ten-racer-logic";
+import { createRace, perfProfile, simulateRace, speedAfter, stepRace } from "../src/games/ten-racer-race";
 import { createHandler, type HandlerOptions } from "../shared/http";
 import { MemoryStore } from "../shared/store";
 
@@ -251,7 +258,7 @@ test("the horn helper stays quiet when this device has no audio", () => {
 });
 
 test("the game files do not call localStorage or load outside scripts", () => {
-  for (const file of ["ten-racer.ts", "ten-racer-logic.ts", "ten-racer-car.ts"]) {
+  for (const file of ["ten-racer.ts", "ten-racer-logic.ts", "ten-racer-car.ts", "ten-racer-race.ts", "ten-racer-scene.ts"]) {
     const source = readFileSync(new URL(`../src/games/${file}`, import.meta.url), "utf8");
     assert.equal(source.includes("localStorage"), false, file);
     assert.equal(/https?:\/\//.test(source), false, file);
@@ -262,6 +269,100 @@ test("the game files do not call localStorage or load outside scripts", () => {
   assert.match(page, /loadGameProgress/);
   assert.match(page, /backToPlayroom/);
   assert.match(page, /speakButton/);
+});
+
+test("old saves migrate with coins, cosmetics, and trophies, and upgrades start at stock", () => {
+  let state = grantCoins(emptyRacerState(), 40);
+  const blue = buyUpgrade(state, "paint", "blue");
+  assert.equal(blue.ok, true);
+  state = blue.state;
+  const wheels = buyUpgrade(state, "wheels", "star");
+  assert.equal(wheels.ok, true);
+  state = wheels.state;
+  state = recordRace(recordRace(state, "teen-numbers", 8), "teen-numbers", 8);
+  const saved = progressPayload(state).state;
+  const legacy = JSON.parse(JSON.stringify(saved)) as Record<string, unknown>;
+  delete legacy.perf;
+  const migrated = parseRacerState(legacy);
+  assert.equal(migrated.coins, state.coins);
+  assert.equal(migrated.earned, state.earned);
+  assert.deepEqual(migrated.car, state.car);
+  assert.deepEqual(migrated.owned.paint, state.owned.paint);
+  assert.deepEqual(migrated.owned.wheels, state.owned.wheels);
+  assert.deepEqual(migrated.trophies, ["teen-numbers"]);
+  assert.deepEqual(migrated.races, state.races);
+  assert.deepEqual(migrated.perf, { speed: 0, torque: 0, shocks: 0 });
+
+  const messy = parseRacerState({
+    ...legacy,
+    perf: { speed: 9, torque: -2, shocks: 2.8, nitro: 4 },
+  });
+  assert.equal(messy.coins, state.coins);
+  assert.equal(messy.car.paint, "blue");
+  assert.deepEqual(messy.trophies, ["teen-numbers"]);
+  assert.deepEqual(messy.perf, { speed: PERF_MAX, torque: 0, shocks: 2 });
+
+  const bought = buyPerf(migrated, "speed");
+  assert.equal(bought.ok, true);
+  const roundTrip = parseRacerState(JSON.parse(JSON.stringify(progressPayload(bought.state).state)));
+  assert.equal(roundTrip.perf.speed, 1);
+  assert.equal(roundTrip.coins, migrated.coins - PERF_COST[0]);
+  assert.equal(roundTrip.car.wheels, "star");
+  assert.deepEqual(roundTrip.trophies, ["teen-numbers"]);
+});
+
+test("a performance upgrade spends points and changes how the car drives", () => {
+  let state = awardCoins(emptyRacerState(), "retry");
+  const poor = buyPerf(state, "speed");
+  assert.equal(poor.ok, false);
+  assert.equal(poor.reason, "need-coins");
+  assert.equal(poor.state, state);
+
+  state = grantCoins(state, 40);
+  const earned = state.earned;
+  const first = buyPerf(state, "speed");
+  assert.equal(first.ok, true);
+  assert.equal(first.reason, "bought");
+  assert.equal(first.state.perf.speed, 1);
+  assert.equal(first.state.coins, state.coins - PERF_COST[0]);
+  assert.equal(first.state.earned, earned);
+  const second = buyPerf(first.state, "speed");
+  assert.equal(second.ok, true);
+  assert.equal(second.state.perf.speed, 2);
+  assert.equal(second.state.coins, first.state.coins - PERF_COST[1]);
+  assert.ok(PERF_COST[1] > PERF_COST[0]);
+
+  let maxed = emptyRacerState();
+  maxed = { ...maxed, coins: 500, earned: 500, perf: { speed: PERF_MAX, torque: PERF_MAX, shocks: PERF_MAX } };
+  const capped = buyPerf(maxed, "torque");
+  assert.equal(capped.ok, false);
+  assert.equal(capped.reason, "max");
+  assert.equal(buyPerf(maxed, "nitro" as PerfStat).reason, "unknown");
+
+  const stock: PerfLevels = { speed: 0, torque: 0, shocks: 0 };
+  const tuned: PerfLevels = { speed: 5, torque: 5, shocks: 5 };
+  const stockPace = perfProfile(stock);
+  const tunedPace = perfProfile(tuned);
+  assert.ok(tunedPace.top > stockPace.top);
+  assert.ok(tunedPace.accel > stockPace.accel);
+  assert.ok(tunedPace.grip > stockPace.grip);
+  assert.ok(speedAfter({ speed: 0, torque: 0, shocks: 5 }, 280) > speedAfter(stock, 280) + 2);
+  assert.ok(distanceAfter({ speed: 0, torque: 5, shocks: 0 }, 3.2) > distanceAfter(stock, 3.2) + 10);
+
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const plain = simulateRace(stock, seed);
+    const fast = simulateRace(tuned, seed);
+    assert.ok(plain.place === 2 || plain.place === 3, `stock place ${plain.place} seed ${seed}`);
+    assert.equal(fast.place, 1, `tuned place ${fast.place} seed ${seed}`);
+    assert.ok(plain.seconds >= 45 && plain.seconds <= 90);
+    assert.ok(fast.seconds >= 45 && fast.seconds <= 90);
+    assert.ok(fast.seconds < plain.seconds);
+  }
+
+  let parked = createRace(stock, undefined, 1, 3);
+  parked = stepRace(parked, 1, { left: false, right: false, boost: false });
+  assert.equal(parked.phase, "countdown");
+  assert.equal(parked.drivers.find((driver) => driver.id === "you")?.distance, 0);
 });
 
 test("a race pays a first try, ignores a miss, then pays a retry, and the garage spends coins", async () => {
@@ -323,7 +424,7 @@ test("a race pays a first try, ignores a miss, then pays a retry, and the garage
     await waitFor(() => page.querySelector('[data-item="paint:blue"]') == null);
     click(page, "Garage");
     const blue = page.querySelector('[data-item="paint:blue"]') as HTMLButtonElement;
-    assert.match(blue.textContent ?? "", /8 coins/);
+    assert.match(blue.textContent ?? "", /8 points/);
     blue.click();
     assert.match(page.querySelector(".game-stars")?.textContent ?? "", /8/);
     assert.match(page.querySelector('[data-item="paint:blue"]')?.textContent ?? "", /On your car/);
@@ -340,6 +441,55 @@ test("a race pays a first try, ignores a miss, then pays a retry, and the garage
     restoreWindow(previous);
   }
 });
+
+test("eight correct answers open a race with steer and boost", async () => {
+  const win = new Window({ url: "http://localhost/play/ten-racer" });
+  const previous = installWindow(win);
+  globalThis.fetch = (async () => new Response(JSON.stringify({ progress: null }), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  })) as typeof fetch;
+  const expected = buildRace("teen-numbers", mulberry32(9));
+  try {
+    const { tenRacerPage } = await import("../src/games/ten-racer");
+    const page = tenRacerPage({ onExit: () => undefined, random: mulberry32(9) });
+    (win.document.body as unknown as { append: (node: Node) => void }).append(page);
+    await waitFor(() => page.querySelector('[data-track="teen-numbers"]') != null);
+    (page.querySelector('[data-track="teen-numbers"]') as HTMLButtonElement).click();
+    for (let i = 0; i < RACE_LENGTH; i += 1) {
+      assert.match(page.textContent ?? "", new RegExp(`${i + 1} of ${RACE_LENGTH}`));
+      const question = expected[i];
+      assert.ok(question);
+      choose(page, question.answerId);
+      if (i < RACE_LENGTH - 1) click(page, "Next");
+    }
+    assert.equal(page.querySelector("[data-race-phase]")?.getAttribute("data-race-phase"), "ask");
+    click(page, "Race!");
+    assert.equal(page.querySelector("[data-race-phase]")?.getAttribute("data-race-phase"), "race");
+    assert.equal(page.querySelector("[data-race-countdown]")?.textContent, "3");
+    assert.ok(page.querySelector("[data-race-control='left']"));
+    assert.ok(page.querySelector("[data-race-control='right']"));
+    assert.ok(page.querySelector("[data-race-control='boost']"));
+    assert.ok(page.querySelector("canvas.race-canvas"));
+    assert.match(page.textContent ?? "", /Your car drives/);
+    assert.equal(/crash|game over/i.test(page.textContent ?? ""), false);
+    assert.equal(page.querySelector("a.back-playroom")?.getAttribute("href"), "/play");
+    (page.querySelector("a.back-playroom") as HTMLAnchorElement).click();
+  } finally {
+    await win.happyDOM.close();
+    restoreWindow(previous);
+  }
+});
+
+function distanceAfter(perf: PerfLevels, seconds: number): number {
+  let world = createRace(perf, undefined, 1, 0);
+  let time = 0;
+  while (time < seconds && world.phase !== "done") {
+    world = stepRace(world, 0.05, { left: false, right: false, boost: false });
+    time += 0.05;
+  }
+  return world.drivers.find((driver) => driver.id === "you")?.distance ?? 0;
+}
 
 function checkQuestion(question: Question, level: LevelId): void {
   assert.equal(question.level, level);

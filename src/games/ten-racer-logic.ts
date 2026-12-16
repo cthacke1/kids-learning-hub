@@ -6,6 +6,15 @@ export const TROPHY_CORRECT = 7;
 export const FIRST_TRY_COINS = 3;
 export const RETRY_COINS = 1;
 
+/** Performance upgrades. Level 0 is the stock car. Each stat tops out at 5. */
+export const PERF_STATS = ["speed", "torque", "shocks"] as const;
+export type PerfStat = (typeof PERF_STATS)[number];
+export const PERF_MAX = 5;
+/** Points to climb from the current level to the next one. Index is the current level. */
+export const PERF_COST = [8, 14, 22, 34, 50] as const;
+
+export type PerfLevels = Record<PerfStat, number>;
+
 export const TRACKS = [
   { id: "teen-numbers", title: "Teen numbers", badge: "Teen ten", blurb: "Count two ten-frames. 16 is 10 and 6." },
   { id: "number-bonds", title: "Number bonds", badge: "Bond builder", blurb: "Find the missing part." },
@@ -127,15 +136,18 @@ export type RaceMark = { level: LevelId; correct: number; asked: number };
 export type RacerState = {
   v: 1;
   coins: number;
-  /** Lifetime coins. Spending does not lower this. The grown-ups page uses it as the score. */
+  /** Lifetime points. Spending does not lower this. The grown-ups page uses it as the score. */
   earned: number;
   car: CarStyle;
   owned: Record<Slot, string[]>;
   races: RaceMark[];
   trophies: LevelId[];
+  /** Speed, torque, and shocks. Missing on older saves, which load as a stock car. */
+  perf: PerfLevels;
 };
 
 export type BuyReason = "kept" | "equipped" | "bought" | "need-coins" | "unknown";
+export type PerfBuyReason = "bought" | "max" | "need-coins" | "unknown";
 
 export type BuyResult = { state: RacerState; ok: boolean; reason: BuyReason };
 
@@ -329,6 +341,7 @@ export function emptyRacerState(): RacerState {
     owned: defaultOwned(),
     races: [],
     trophies: [],
+    perf: stockPerf(),
   };
 }
 
@@ -341,6 +354,10 @@ function defaultCar(): CarStyle {
     flame: "off",
     horn: "beep",
   };
+}
+
+function stockPerf(): PerfLevels {
+  return { speed: 0, torque: 0, shocks: 0 };
 }
 
 function defaultOwned(): Record<Slot, string[]> {
@@ -387,7 +404,24 @@ export function parseRacerState(value: unknown): RacerState {
   }
   state.races = cleanRaces(raw.races);
   state.trophies = cleanTrophies(raw.trophies);
+  state.perf = cleanPerf(raw.perf);
   return state;
+}
+
+function cleanPerf(value: unknown): PerfLevels {
+  const raw = value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+  return {
+    speed: cleanLevel(raw.speed),
+    torque: cleanLevel(raw.torque),
+    shocks: cleanLevel(raw.shocks),
+  };
+}
+
+function cleanLevel(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return 0;
+  return Math.min(PERF_MAX, Math.floor(value));
 }
 
 function cleanOwned(slot: Slot, value: unknown): string[] {
@@ -433,6 +467,38 @@ export function awardCoins(state: RacerState, outcome: "first" | "retry" | "miss
     ...state,
     coins: Math.min(1_000_000, state.coins + amount),
     earned: Math.min(1_000_000, state.earned + amount),
+  };
+}
+
+export function grantCoins(state: RacerState, amount: number): RacerState {
+  const add = clampCount(amount, 100);
+  if (add === 0) return state;
+  return {
+    ...state,
+    coins: Math.min(1_000_000, state.coins + add),
+    earned: Math.min(1_000_000, state.earned + add),
+  };
+}
+
+export function perfCost(level: number): number | null {
+  if (!Number.isInteger(level) || level < 0 || level >= PERF_MAX) return null;
+  return PERF_COST[level] ?? null;
+}
+
+export function buyPerf(state: RacerState, stat: PerfStat): { state: RacerState; ok: boolean; reason: PerfBuyReason } {
+  if (!PERF_STATS.includes(stat)) return { state, ok: false, reason: "unknown" };
+  const level = state.perf[stat];
+  const cost = perfCost(level);
+  if (cost == null) return { state, ok: false, reason: "max" };
+  if (state.coins < cost) return { state, ok: false, reason: "need-coins" };
+  return {
+    ok: true,
+    reason: "bought",
+    state: {
+      ...state,
+      coins: state.coins - cost,
+      perf: { ...state.perf, [stat]: level + 1 },
+    },
   };
 }
 
@@ -506,8 +572,9 @@ export function grownupFacts(state: RacerState): string[] {
   const names = TRACKS.filter((item) => state.trophies.includes(item.id)).map((item) => item.badge);
   return [
     done ? `Track: ${track.title} (all trophies)` : `Track: ${index + 1} · ${track.title}`,
-    `Coins to spend: ${state.coins}`,
-    `Coins earned: ${state.earned}`,
+    `Points to spend: ${state.coins}`,
+    `Points earned: ${state.earned}`,
+    `Upgrades: speed ${state.perf.speed}, torque ${state.perf.torque}, shocks ${state.perf.shocks}`,
     names.length ? `Trophies: ${names.join(", ")}` : "Trophies: none yet",
   ];
 }
@@ -531,9 +598,9 @@ export function spokenOutcome(question: Question, outcome: "first" | "retry"): s
   const coins = coinDelta(outcome);
   const answer = question.choices.find((choice) => choice.id === question.answerId);
   const name = answer?.say ?? String(question.answerValue);
-  const coinWord = coins === 1 ? "coin" : "coins";
-  if (outcome === "first") return `Yes! ${name}. Boost! You earned ${coins} ${coinWord}.`;
-  return `Yes! ${name}. You earned ${coins} ${coinWord}.`;
+  const word = coins === 1 ? "point" : "points";
+  if (outcome === "first") return `Yes! ${name}. Boost! You earned ${coins} ${word}.`;
+  return `Yes! ${name}. You earned ${coins} ${word}.`;
 }
 
 export function buildRace(level: LevelId, random: () => number = Math.random): Question[] {
