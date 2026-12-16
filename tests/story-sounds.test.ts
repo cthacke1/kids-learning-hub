@@ -36,7 +36,12 @@ test("a miss highlights the answer, and two strong rounds earn the letter badge"
 
   try {
     const { storySoundsPage } = await import("../src/games/story-sounds");
-    const page = storySoundsPage({ onExit: () => undefined, random });
+    const page = storySoundsPage({
+      onExit: () => undefined,
+      random,
+      instant: true,
+      everySecond: () => () => undefined,
+    });
     (win.document.body as unknown as { append: (node: Node) => void }).append(page);
     await waitFor(() => labeled(page, "Play") != null);
     assert.equal(page.querySelector("input, textarea"), null);
@@ -45,6 +50,7 @@ test("a miss highlights the answer, and two strong rounds earn the letter badge"
 
     click(page, "Play");
     playRound(page, round, true);
+    click(page, "DROP");
     assert.match(page.textContent ?? "", /Play again/);
     assert.equal(/game over/i.test(page.textContent ?? ""), false);
     assert.equal(stars(page), "★ 7");
@@ -52,6 +58,7 @@ test("a miss highlights the answer, and two strong rounds earn the letter badge"
 
     click(page, "Play again");
     playRound(page, round, false);
+    click(page, "DROP");
     assert.match(page.textContent ?? "", /Letter listener/);
     assert.match(page.textContent ?? "", /Next: Beginning sounds/);
     await waitFor(() => calls.some((call) => call.method === "PUT" && call.body?.includes("Letter listener") && call.body?.includes("2 · Beginning sounds")));

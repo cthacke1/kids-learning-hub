@@ -14,7 +14,7 @@ Games on the shelf today:
 - [State Scout](https://state-scout-l3c1.netlify.app) — states and capitals
 - Proof Picker — find the line that proves an answer, around age 9. Plays in Playroom.
 - Twin Texts — compare two short passages, around age 9. Plays in Playroom.
-- Story Sounds — reading and phonics, around age 6. Listen, then tap. Plays in Playroom.
+- Story Sounds — reading and phonics, around age 6. Listen, then tap. Every 8 questions, a claw machine bonus can win a prize for that child's shelf. Plays in Playroom.
 - Key Quest — typing practice for a reader around age 9. Plays in Playroom. It needs a keyboard.
 - Ten Racer — addition and subtraction within 20, around age 6. Correct answers earn coins for a garage. Plays in Playroom. Read aloud uses the device's own voice. There is no timer.
 
@@ -92,7 +92,7 @@ To try Proof Picker, Twin Texts, Story Sounds, Key Quest, or Ten Racer, use `npx
 npm test
 ```
 
-The tests cover token signing, expiry, and tampering, PIN lockout, the launch-code exchange, CORS limited to registered game origins, and two families that cannot read or delete each other's players or progress. They also check the reading games: original passages, proof lines versus nearby traps, Story Sounds rounds and word lists, and progress saved per kid. Key Quest tests cover accuracy, words per minute, stars, lesson unlocks, and tricky keys. Ten Racer tests cover question generators, coins, garage purchases, and saved progress. They do not need a Netlify account.
+The tests cover token signing, expiry, and tampering, PIN lockout, the launch-code exchange, CORS limited to registered game origins, and two families that cannot read or delete each other's players or progress. They also check the reading games: original passages, proof lines versus nearby traps, Story Sounds rounds and word lists, the claw machine bonus, and progress saved per kid. Key Quest tests cover accuracy, words per minute, stars, lesson unlocks, and tricky keys. Ten Racer tests cover question generators, coins, garage purchases, and saved progress. They do not need a Netlify account.
 
 ## Build
 

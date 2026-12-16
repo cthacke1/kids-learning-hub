@@ -1,3 +1,4 @@
+import { isPrizeId, prizeById } from "./claw-prizes";
 import {
   beginningWords,
   cvcWords,
@@ -71,6 +72,10 @@ export type StoryState = {
   rounds: RoundMark[];
   /** Badges stick once earned. */
   mastered: LevelId[];
+  /** Prize ids won from the claw machine, with how many of each. */
+  prizes: Record<string, number>;
+  /** Misses in a row at the claw. Two misses make the next grab a win. */
+  clawMisses: number;
 };
 
 const FAMILIES: WordFamily[] = ["-at", "-an", "-ig", "-op", "-ug"];
@@ -79,7 +84,7 @@ const TRICKY_KEY = /^[A-Za-z-]{1,16}$/;
 const SOUND = new Map(letterSounds.map((item) => [item.letter, item.sound]));
 
 export function emptyStoryState(): StoryState {
-  return { v: 1, stars: 0, skills: {}, misses: {}, tricky: [], rounds: [], mastered: [] };
+  return { v: 1, stars: 0, skills: {}, misses: {}, tricky: [], rounds: [], mastered: [], prizes: {}, clawMisses: 0 };
 }
 
 function clampCount(value: unknown, max: number): number {
@@ -140,6 +145,14 @@ export function parseStoryState(value: unknown): StoryState {
   if (Array.isArray(raw.mastered)) {
     const ids = raw.mastered.filter((id): id is LevelId => typeof id === "string" && LEVEL_IDS.has(id));
     state.mastered = orderMastered([...new Set(ids)]);
+  }
+  state.clawMisses = clampCount(raw.clawMisses, 2);
+  if (raw.prizes && typeof raw.prizes === "object" && !Array.isArray(raw.prizes)) {
+    for (const [id, count] of Object.entries(raw.prizes as Record<string, unknown>)) {
+      if (!isPrizeId(id)) continue;
+      const kept = clampCount(count, 99);
+      if (kept > 0) state.prizes[id] = kept;
+    }
   }
   return state;
 }
@@ -216,6 +229,21 @@ export function storyTrickyText(value: unknown): string {
   const state = parseStoryState(value);
   if (state.tricky.length === 0) return "";
   return `Tricky: ${state.tricky.join(", ")}`;
+}
+
+export function storyPrizeText(value: unknown): string {
+  const state = parseStoryState(value);
+  const parts = Object.entries(state.prizes)
+    .filter(([, count]) => count > 0)
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([id, count]) => {
+      const prize = prizeById(id);
+      if (!prize) return "";
+      return count > 1 ? `${prize.name} ×${count}` : prize.name;
+    })
+    .filter((part) => part.length > 0);
+  if (parts.length === 0) return "";
+  return `Prizes: ${parts.join(", ")}`;
 }
 
 export function spokenAnswer(question: StoryQuestion): string {
