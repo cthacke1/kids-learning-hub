@@ -732,26 +732,57 @@ details .stack { margin-top: 0.8rem; }
 
 .car-stage {
   position: relative;
-  width: min(100%, 380px);
-  height: 176px;
+  width: min(100%, 420px);
+  height: 228px;
   border-radius: 22px;
   overflow: hidden;
-  background: linear-gradient(#8fd4f8 0 58%, #b7e38a 58% 70%, #6aaa55 70%);
+  background:
+    radial-gradient(circle at 78% 22%, #ffe56a 0 16px, rgba(255, 229, 106, 0.45) 18px, transparent 34px),
+    linear-gradient(#3d92d8 0 42%, #b7e4fb 42% 56%, #8fbf6e 56% 64%, #67b852 64% 74%, #c6a15e 74% 82%, #3e4654 82%);
   border: 3px solid var(--line);
+  box-shadow: inset 0 18px 0 rgba(255, 253, 248, 0.18);
 }
 
-.stage-car { position: absolute; inset: 6px 10px 22px; }
+.stage-hill {
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  top: 46%;
+  height: 42px;
+  background: #7eaf62;
+  border-radius: 50% 50% 0 0;
+}
+
+.stage-car { position: absolute; inset: 8px 12px 34px; z-index: 1; }
+.stage-reflect {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 8px;
+  height: 46px;
+  overflow: hidden;
+  transform: scaleY(-1);
+  opacity: 0.2;
+  pointer-events: none;
+  z-index: 1;
+}
 .stage-car svg, .car-stage svg, .race-car svg { width: 100%; height: 100%; display: block; }
 
 .stage-road {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 18px;
-  height: 22px;
-  background: repeating-linear-gradient(90deg, #f2c014 0 16px, #454c5c 16px 32px);
-  border-top: 3px solid var(--line);
-  animation: road-scroll 1.55s linear infinite;
+  bottom: 28px;
+  height: 28px;
+  background-color: #3e4654;
+  background-image: repeating-linear-gradient(90deg, #f2c014 0 16px, transparent 16px 34px);
+  background-size: auto 6px;
+  background-repeat: repeat-x;
+  background-position: 0 11px;
+  border-top: 4px solid #f7f3ea;
+  border-bottom: 4px solid #f7f3ea;
+  animation: road-dash 1.55s linear infinite;
+  z-index: 0;
 }
 
 .car-stage[data-speed="1"] .stage-road { animation-duration: 1.25s; }
@@ -763,51 +794,115 @@ details .stack { margin-top: 0.8rem; }
 .race-scene {
   position: relative;
   width: 100%;
-  height: 148px;
+  height: 176px;
   border: 3px solid var(--line);
   border-radius: 22px;
   overflow: hidden;
   background:
-    radial-gradient(circle at 80% 18%, #ffe56a 0 18px, transparent 20px),
-    linear-gradient(#8fd4f8 0 52%, #8ec56a 52% 100%);
+    radial-gradient(circle at 82% 18%, #ffe56a 0 14px, rgba(255, 229, 106, 0.4) 16px, transparent 30px),
+    linear-gradient(#3d92d8 0 46%, #d7f1ff 62%, #ffe3b0 74%, #7dce55 74% 100%);
 }
+
+.scene-hill {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  top: 58%;
+  height: 34px;
+  background: #8fbf6e;
+  border-radius: 60% 40% 0 0;
+}
+
+.scene-cloud {
+  position: absolute;
+  height: 18px;
+  background: #fffdf8;
+  border-radius: 20px;
+  z-index: 0;
+}
+.scene-cloud::before,
+.scene-cloud::after {
+  content: "";
+  position: absolute;
+  background: #fffdf8;
+  border-radius: 50%;
+}
+.scene-cloud::before { width: 18px; height: 18px; left: 8px; top: -10px; }
+.scene-cloud::after { width: 14px; height: 14px; right: 6px; top: -7px; }
+.scene-cloud.a { width: 58px; left: 8%; top: 16px; }
+.scene-cloud.b { width: 42px; left: 48%; top: 28px; }
+
+.scene-tree {
+  position: absolute;
+  bottom: 46px;
+  width: 8px;
+  height: 18px;
+  background: #8a5a32;
+  z-index: 1;
+}
+.scene-tree::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: -26px;
+  width: 36px;
+  height: 28px;
+  background: #2f9d57;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+}
+.scene-tree.left { left: 7%; }
+.scene-tree.right { right: 10%; }
+.scene-tree.right::before { background: #3e9d4e; }
 
 .race-road {
   position: absolute;
-  left: 10px;
-  right: 42px;
-  bottom: 22px;
-  height: 36px;
-  background: #4d5158;
-  border-radius: 10px;
-  border: 3px solid var(--line);
+  left: 8%;
+  right: 10%;
+  bottom: 16px;
+  height: 48px;
+  background: #3e4654;
+  clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
+  z-index: 1;
 }
 
+.race-road::before,
 .race-road::after {
   content: "";
   position: absolute;
-  left: 8px;
-  right: 8px;
-  top: 13px;
+  left: 8%;
+  right: 8%;
   height: 4px;
-  background: repeating-linear-gradient(90deg, #f4e27a 0 14px, transparent 14px 26px);
+}
+.race-road::before {
+  top: 0;
+  bottom: 0;
+  height: auto;
+  background:
+    linear-gradient(#f7f3ea, #f7f3ea) left / 8% 100% no-repeat,
+    linear-gradient(#f7f3ea, #f7f3ea) right / 8% 100% no-repeat;
+}
+.race-road::after {
+  top: 46%;
+  background: repeating-linear-gradient(90deg, #f2c014 0 14px, transparent 14px 28px);
 }
 
 .race-car {
   position: absolute;
-  bottom: 34px;
+  bottom: 22px;
   width: 30%;
-  max-width: 132px;
-  height: 68px;
-  z-index: 1;
+  max-width: 148px;
+  height: 78px;
+  z-index: 2;
 }
 
 .race-flag {
   position: absolute;
   right: 8px;
-  bottom: 40px;
+  bottom: 36px;
   font-size: 1.8rem;
   line-height: 1;
+  z-index: 2;
 }
 
 .race-hear { width: min(100%, 440px); min-height: 72px; font-size: 1.25rem; }
@@ -997,6 +1092,30 @@ details .stack { margin-top: 0.8rem; }
   box-shadow: 0 4px 0 var(--leaf);
 }
 
+.garage-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  display: block;
+}
+.garage-swatch[data-paint="red"] { background: #e23b2f; }
+.garage-swatch[data-paint="blue"] { background: #2f6fdd; }
+.garage-swatch[data-paint="green"] { background: #2f9d57; }
+.garage-swatch[data-paint="yellow"] { background: #f2c014; }
+.garage-swatch[data-paint="orange"] { background: #f07a14; }
+.garage-swatch[data-paint="purple"] { background: #7a45c4; }
+.garage-swatch.wheels,
+.garage-swatch.spoiler,
+.garage-swatch.sticker,
+.garage-swatch.flame,
+.garage-swatch.horn {
+  border: 0;
+  border-radius: 0;
+  width: 28px;
+  height: 28px;
+  background: transparent;
+}
 .garage-name { font-size: 1.05rem; }
 .garage-cost { color: var(--muted); font-size: 0.95rem; }
 .garage-note { color: var(--muted); font-weight: 800; font-size: 0.95rem; }
@@ -1075,17 +1194,26 @@ details .stack { margin-top: 0.8rem; }
 .race-count {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 16% 3% 0 0;
   margin: 0;
-  font-family: var(--display);
-  font-size: clamp(4.2rem, 16vw, 8rem);
-  line-height: 1;
-  color: white;
-  text-shadow: 0 6px 0 #241c16;
   pointer-events: none;
 }
-.race-count:empty { display: none; }
+.race-count-num {
+  font-family: var(--display);
+  font-size: clamp(2.4rem, 6vw, 3.8rem);
+  line-height: 0.95;
+  color: white;
+  text-shadow: 0 5px 0 #241c16;
+  background: rgba(36, 28, 22, 0.72);
+  border: 4px solid #fffdf8;
+  border-radius: 24px;
+  padding: 0.02em 0.22em 0.08em;
+}
+.race-count-num:empty { display: none; }
 .race-hud { display: grid; grid-template-columns: auto 1fr; gap: 0.8rem; align-items: center; }
 .race-place { margin: 0; font-family: var(--display); font-size: 2rem; }
 .race-meter {
@@ -1095,7 +1223,7 @@ details .stack { margin-top: 0.8rem; }
   background: white;
   overflow: hidden;
 }
-.race-meter span { display: block; height: 100%; width: 0; background: #e25b32; }
+.race-meter span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #f2c014, #e25b32); }
 .race-help { font-weight: 800; text-align: center; }
 .race-pad {
   display: grid;
@@ -1134,14 +1262,25 @@ details .stack { margin-top: 0.8rem; }
 .finish-hero {
   position: relative;
   overflow: hidden;
-  min-height: 150px;
+  min-height: 168px;
   display: grid;
   align-content: center;
   justify-items: center;
   gap: 0.2rem;
   border: 4px solid var(--line);
   border-radius: 24px;
-  background: linear-gradient(#8fd4f8, #ffe7b0 70%);
+  background:
+    linear-gradient(#3d92d8, #ffe7b0 72%);
+  padding-top: 0.6rem;
+}
+.finish-hero::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 14px;
+  background: repeating-linear-gradient(90deg, #241c16 0 14px, #fffdf8 14px 28px);
 }
 .place-banner {
   margin: 0;
@@ -1165,10 +1304,17 @@ details .stack { margin-top: 0.8rem; }
   .race-car { transition: left 0.45s ease; }
   .race-car.boost { animation: race-boost 0.5s ease; }
   .dot.arrive { animation: dot-slide 0.7s ease; }
+  .scene-cloud.a { animation: cloud-drift 18s linear infinite; }
+  .scene-cloud.b { animation: cloud-drift 26s linear infinite; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stage-road, .roll-road, .confetti span { animation: none; }
+  .stage-road, .roll-road, .confetti span, .scene-cloud { animation: none; }
+}
+
+@keyframes cloud-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(24px); }
 }
 
 @keyframes race-boost {
@@ -1700,6 +1846,11 @@ details .stack { margin-top: 0.8rem; }
 
 @keyframes timer-glow {
   50% { box-shadow: 0 4px 0 #111, 0 0 0 4px rgba(226, 91, 50, 0.35); }
+}
+
+@keyframes road-dash {
+  from { background-position: 0 11px; }
+  to { background-position: -68px 11px; }
 }
 
 @keyframes road-scroll {

@@ -1,5 +1,5 @@
 import { loadGameProgress, saveHereProgress } from "./api";
-import { carMarkup, playBoost, playHorn } from "./ten-racer-car";
+import { carMarkup, paintHex, playBoost, playHorn, type CarLook } from "./ten-racer-car";
 import { drawRaceFrame } from "./ten-racer-scene";
 import {
   COUNTDOWN_S,
@@ -375,7 +375,7 @@ export function tenRacerPage(opts: { onExit: () => void; random?: () => number }
     return el("div", { class: "roll-lane" }, [
       el("span", { class: "roll-label" }, [label]),
       el("div", { class: "roll-road", style: `--roll:${seconds}s` }, [
-        el("span", { class: "roll-car", "aria-hidden": "true" }),
+        el("span", { class: "roll-car", style: `background:${paintHex(state.car.paint)}`, "aria-hidden": "true" }),
       ]),
     ]);
   }
@@ -416,6 +416,7 @@ export function tenRacerPage(opts: { onExit: () => void; random?: () => number }
           "aria-label": `${item.name}. ${cost}`,
           click: () => onBuy(slot, item.id),
         }, [
+          lookSwatch(slot, item.id),
           el("span", { class: "garage-name" }, [item.name]),
           el("span", { class: "garage-cost" }, [cost]),
         ]);
@@ -510,7 +511,9 @@ export function tenRacerPage(opts: { onExit: () => void; random?: () => number }
     saidCue = "";
     host.classList.toggle("race-wide", true);
     const canvas = el("canvas", { class: "race-canvas", width: "640", height: "360" });
-    const countEl = el("p", { class: "race-count", "data-race-countdown": "3" }, ["3"]);
+    const countEl = el("p", { class: "race-count", "data-race-countdown": "3" }, [
+      el("span", { class: "race-count-num" }, ["3"]),
+    ]);
     const placeEl = el("p", { class: "race-place", "data-race-place": "4th" }, ["4th"]);
     const meter = el("span", { "data-race-meter": "0" });
     const left = padButton(pad, "left", "Steer left", "◀", "Left");
@@ -593,7 +596,7 @@ export function tenRacerPage(opts: { onExit: () => void; random?: () => number }
     if (!ctx) return;
     try {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawRaceFrame(ctx, world, w, h, clock);
+      drawRaceFrame(ctx, world, w, h, clock, { perf: state.perf, reducedMotion: prefersStill() });
     } catch {
       /* This canvas can't draw. Steering still works. */
     }
@@ -603,8 +606,9 @@ export function tenRacerPage(opts: { onExit: () => void; random?: () => number }
     if (!world) return;
     const you = world.drivers.find((driver) => driver.id === "you");
     const cue = world.phase === "done" ? placeTag(world.place) : countdownCue(world.countdown);
-    if (countEl.textContent !== cue) {
-      countEl.textContent = cue;
+    const cueNode = countEl.querySelector(".race-count-num") ?? countEl;
+    if (cueNode.textContent !== cue) {
+      cueNode.textContent = cue;
       const line = countdownSay(cue);
       if (line && line !== saidCue) {
         saidCue = line;
@@ -659,15 +663,28 @@ export function tenRacerPage(opts: { onExit: () => void; random?: () => number }
   }
 
   function carStage(showFlame: boolean): HTMLElement {
+    const look = carLook();
     const box = el("div", {
       class: "car-stage",
-      "data-speed": String(state.perf.speed),
-      "data-shocks": String(state.perf.shocks),
+      "data-speed": String(look.speed),
+      "data-torque": String(look.torque),
+      "data-shocks": String(look.shocks),
     });
     const art = el("div", { class: "stage-car" });
-    art.innerHTML = carMarkup(state.car, showFlame);
-    box.append(el("div", { class: "stage-road", "aria-hidden": "true" }), art);
+    art.innerHTML = carMarkup(state.car, showFlame, look);
+    const reflect = el("div", { class: "stage-reflect", "aria-hidden": "true" });
+    reflect.innerHTML = carMarkup(state.car, false, look);
+    box.append(
+      el("div", { class: "stage-hill", "aria-hidden": "true" }),
+      el("div", { class: "stage-road", "aria-hidden": "true" }),
+      art,
+      reflect,
+    );
     return box;
+  }
+
+  function carLook(): CarLook {
+    return { speed: state.perf.speed, torque: state.perf.torque, shocks: state.perf.shocks };
   }
 
   function trackScene(place: number, boost: boolean): HTMLElement {
@@ -678,8 +695,17 @@ export function tenRacerPage(opts: { onExit: () => void; random?: () => number }
     });
     const travel = (place / RACE_LENGTH) * 68;
     car.style.left = `${travel}%`;
-    car.innerHTML = carMarkup(state.car, boost && state.car.flame !== "off");
-    scene.append(el("div", { class: "race-road" }), car, el("span", { class: "race-flag" }, ["🏁"]));
+    car.innerHTML = carMarkup(state.car, boost && state.car.flame !== "off", carLook());
+    scene.append(
+      el("span", { class: "scene-cloud a", "aria-hidden": "true" }),
+      el("span", { class: "scene-cloud b", "aria-hidden": "true" }),
+      el("span", { class: "scene-hill", "aria-hidden": "true" }),
+      el("span", { class: "scene-tree left", "aria-hidden": "true" }),
+      el("span", { class: "scene-tree right", "aria-hidden": "true" }),
+      el("div", { class: "race-road" }),
+      car,
+      el("span", { class: "race-flag" }, ["🏁"]),
+    );
     return scene;
   }
 
@@ -784,6 +810,44 @@ function questionDots(index: number, solved: boolean): HTMLElement {
     row.append(el("span", { class: cls }));
   }
   return row;
+}
+
+function prefersStill(): boolean {
+  try {
+    return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  } catch {
+    return false;
+  }
+}
+
+function lookSwatch(slot: Slot, id: string): HTMLElement {
+  if (slot === "paint") return el("span", { class: "garage-swatch", "data-paint": id, "aria-hidden": "true" });
+  const icon = el("span", { class: `garage-swatch ${slot}`, "data-look": `${slot}:${id}`, "aria-hidden": "true" });
+  icon.innerHTML = swatchSvg(slot, id);
+  return icon;
+}
+
+function swatchSvg(slot: Slot, id: string): string {
+  if (slot === "wheels") {
+    const radius = id === "chunky" ? 13 : 10;
+    const hub = id === "star" ? "#f2c014" : "#fffdf8";
+    const ring = id === "sport" ? `<circle cx="16" cy="16" r="7" fill="none" stroke="#e23b2f" stroke-width="2"/>` : "";
+    return `<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="16" r="${radius}" fill="#241c16"/>${ring}<circle cx="16" cy="16" r="4" fill="${hub}"/></svg>`;
+  }
+  if (slot === "spoiler") {
+    const rise = id === "tall" ? 14 : id === "small" ? 8 : 0;
+    return `<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="6" y="${18 - rise}" width="20" height="4" rx="1" fill="#241c16"/><rect x="10" y="${22 - rise}" width="3" height="${rise}" fill="#241c16"/><rect x="19" y="${22 - rise}" width="3" height="${rise}" fill="#241c16"/></svg>`;
+  }
+  if (slot === "flame") {
+    if (id === "off") return `<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="16" r="8" fill="none" stroke="#241c16" stroke-width="2"/></svg>`;
+    return `<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M16 5 C11 13 12 18 16 ${id === "big" ? 28 : 22} C20 18 21 13 16 5 Z" fill="#ff8a1e" stroke="#241c16" stroke-width="2"/></svg>`;
+  }
+  if (slot === "sticker") {
+    if (id === "none") return `<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="16" r="8" fill="none" stroke="#241c16" stroke-width="2"/></svg>`;
+    const color = id === "heart" ? "#e23b2f" : "#f2c014";
+    return `<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="16" r="8" fill="${color}" stroke="#241c16" stroke-width="2"/></svg>`;
+  }
+  return `<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M8 13 H16 L24 8 V24 L16 19 H8 Z" fill="#fffdf8" stroke="#241c16" stroke-width="2"/></svg>`;
 }
 
 function confetti(): HTMLElement {
