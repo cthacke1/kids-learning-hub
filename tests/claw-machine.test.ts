@@ -6,12 +6,22 @@ import {
   CLAW_SECONDS,
   CLAW_START,
   CLAW_STEP,
+  CLAW_Z_MAX,
+  CLAW_Z_MIN,
+  CLAW_Z_START,
+  CLAW_Z_STEP,
   clawTimeUp,
   clawXFromPointer,
+  clawFromGlass,
+  clawZFromPointer,
   decideGrab,
+  projectClaw,
+  DEPTH_REACH,
   grabSpeech,
   holdChance,
   moveClaw,
+  moveDepth,
+  placePrizes,
   secondsRemaining,
   GRAB_REACH,
 } from "../src/games/claw-logic";
@@ -154,6 +164,96 @@ test("lining the claw up changes the grab, and a player never misses three times
   assert.equal(storyPrizeText(null), "");
 });
 
+test("the claw moves forward and back, and depth changes the grab without a long losing streak", () => {
+  assert.equal(moveDepth(CLAW_Z_START, 1), CLAW_Z_START + CLAW_Z_STEP);
+  assert.equal(moveDepth(CLAW_Z_START, -1), CLAW_Z_START - CLAW_Z_STEP);
+  assert.equal(moveDepth(0, -1), CLAW_Z_MIN);
+  assert.equal(moveDepth(200, 1), CLAW_Z_MAX);
+  assert.equal(clawZFromPointer(0, 0, 100), CLAW_Z_MIN);
+  assert.equal(clawZFromPointer(50, 0, 100), CLAW_Z_START);
+  assert.equal(clawZFromPointer(100, 0, 100), CLAW_Z_MAX);
+  assert.ok(DEPTH_REACH > GRAB_REACH);
+
+  const back = clawFromGlass(45, 42);
+  assert.equal(back.x, 50);
+  assert.equal(back.z, CLAW_Z_MIN);
+  const front = clawFromGlass(45, 88);
+  assert.equal(front.x, 50);
+  assert.equal(front.z, CLAW_Z_MAX);
+  const view = projectClaw(64, 72);
+  const roundTrip = clawFromGlass(view.left, view.floorTop);
+  assert.equal(roundTrip.x, 64);
+  assert.equal(roundTrip.z, 72);
+  const sameSpot = projectClaw(roundTrip.x, roundTrip.z);
+  assert.ok(Math.abs(sameSpot.left - view.left) < 0.6);
+  assert.ok(Math.abs(sameSpot.floorTop - view.floorTop) < 0.6);
+
+  const centered = decideGrab({
+    clawX: 40,
+    clawZ: 60,
+    prizes: [{ id: "star", x: 40, z: 60 }],
+    consecutiveMisses: 0,
+    random: () => 0,
+  });
+  assert.equal(centered.won, true);
+  assert.equal(centered.kind, "hold");
+  assert.equal(centered.clawZ, 60);
+
+  const offDepth = decideGrab({
+    clawX: 40,
+    clawZ: CLAW_Z_MIN,
+    prizes: [{ id: "star", x: 40, z: CLAW_Z_MAX }],
+    consecutiveMisses: 0,
+    random: () => 0,
+  });
+  assert.equal(offDepth.won, false);
+  assert.equal(offDepth.kind, "air");
+
+  const legacy = decideGrab({
+    clawX: 50,
+    prizes: [{ id: "star", x: 50 }],
+    consecutiveMisses: 0,
+    random: () => 0,
+  });
+  assert.equal(legacy.kind, "hold");
+  assert.equal(legacy.clawZ, CLAW_Z_START);
+
+  const pity = decideGrab({
+    clawX: 12,
+    clawZ: 12,
+    prizes: [{ id: "zippit", x: 40, z: 70 }, { id: "star", x: 84, z: 18 }],
+    consecutiveMisses: 2,
+    random: () => 0.99,
+  });
+  assert.equal(pity.won, true);
+  assert.equal(pity.kind, "pity");
+  assert.equal(pity.prizeId, "zippit");
+  assert.equal(pity.clawX, 40);
+  assert.equal(pity.clawZ, 70);
+
+  const closeDepth = sampleDepthWins(0, 11, 3000);
+  const farDepth = sampleDepthWins(16, 11, 3000);
+  assert.ok(closeDepth > farDepth);
+
+  const aimed = simulateDepth("center", 5000, 8);
+  const wild = simulateDepth("wild", 5000, 8);
+  const shaky = simulateDepth("shaky", 5000, 8);
+  assert.equal(aimed.maxStreak <= 2, true);
+  assert.equal(wild.maxStreak <= 2, true);
+  assert.equal(shaky.maxStreak <= 2, true);
+  assert.ok(Math.abs(wild.rate - 1 / 3) < 0.02);
+  assert.ok(aimed.rate > wild.rate);
+  assert.ok(aimed.rate > 0.33 && aimed.rate < 0.45);
+  assert.ok(shaky.rate >= 0.33 && shaky.rate < 0.5);
+
+  const laid = placePrizes(() => 0.25);
+  assert.equal(laid.length, 7);
+  for (const prize of laid) {
+    assert.ok(prize.x >= 16 && prize.x <= 84);
+    assert.ok(prize.z >= CLAW_Z_MIN && prize.z <= CLAW_Z_MAX);
+  }
+});
+
 test("every set of 8 questions opens the claw, the timer auto-drops, and a prize is saved", async () => {
   assert.equal(ROUND_SIZE, 8);
   const win = new Window({ url: "http://localhost/" });
@@ -224,10 +324,18 @@ test("every set of 8 questions opens the claw, the timer auto-drops, and a prize
     assert.match(back?.textContent ?? "", /Back to Playroom/);
 
     const startX = Number(page.querySelector("[data-claw-x]")?.getAttribute("data-claw-x"));
+    const startZ = Number(page.querySelector("[data-claw-z]")?.getAttribute("data-claw-z"));
     win.dispatchEvent(new win.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
     assert.equal(Number(page.querySelector("[data-claw-x]")?.getAttribute("data-claw-x")), startX + CLAW_STEP);
     click(page, "←");
     assert.equal(Number(page.querySelector("[data-claw-x]")?.getAttribute("data-claw-x")), startX);
+    win.dispatchEvent(new win.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    assert.equal(Number(page.querySelector("[data-claw-z]")?.getAttribute("data-claw-z")), startZ + CLAW_Z_STEP);
+    click(page, "↑");
+    assert.equal(Number(page.querySelector("[data-claw-z]")?.getAttribute("data-claw-z")), startZ);
+    assert.equal(page.querySelector(".claw-joy")?.getAttribute("data-stick") != null, true);
+    assert.ok(page.querySelector(".claw-shadow"));
+    assert.ok(page.querySelector(".claw-chute"));
 
     const fire = clock.tick;
     if (!fire) throw new Error("The claw timer did not start");
@@ -323,6 +431,48 @@ function simulate(aim: "center" | "wild", trials: number, seed: number): { rate:
     }
   }
   return { rate: wins / trials, maxStreak };
+}
+
+function simulateDepth(aim: "center" | "wild" | "shaky", trials: number, seed: number): { rate: number; maxStreak: number } {
+  const random = mulberry32(seed);
+  const prizes = [{ id: "star", x: 50, z: 50 }];
+  let misses = 0;
+  let streak = 0;
+  let maxStreak = 0;
+  let wins = 0;
+  for (let i = 0; i < trials; i += 1) {
+    const errorX = aim === "shaky" ? Math.round((random() - 0.5) * 10) : 0;
+    const errorZ = aim === "shaky" ? Math.round((random() - 0.5) * 16) : 0;
+    const clawX = aim === "wild" ? 10 : 50 + errorX;
+    const clawZ = aim === "wild" ? 12 : 50 + errorZ;
+    const result = decideGrab({ clawX, clawZ, prizes, consecutiveMisses: misses, random });
+    if (result.won) {
+      wins += 1;
+      misses = 0;
+      streak = 0;
+    } else {
+      misses = Math.min(2, misses + 1);
+      streak += 1;
+      maxStreak = Math.max(maxStreak, streak);
+    }
+  }
+  return { rate: wins / trials, maxStreak };
+}
+
+function sampleDepthWins(dz: number, seed: number, trials: number): number {
+  const random = mulberry32(seed);
+  let wins = 0;
+  for (let i = 0; i < trials; i += 1) {
+    const result = decideGrab({
+      clawX: 50,
+      clawZ: 50 - dz,
+      prizes: [{ id: "star", x: 50, z: 50 }],
+      consecutiveMisses: 0,
+      random,
+    });
+    if (result.won) wins += 1;
+  }
+  return wins;
 }
 
 function sampleWins(distance: number, seed: number, trials: number): number {
