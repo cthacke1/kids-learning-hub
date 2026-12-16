@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Window } from "happy-dom";
 import { findGame } from "../games.config";
-import { HORN_IDS, playHorn } from "../src/games/ten-racer-car";
+import { HORN_IDS, carMarkup, playHorn } from "../src/games/ten-racer-car";
+import { drawRaceFrame } from "../src/games/ten-racer-scene";
 import {
   FIRST_TRY_COINS,
   GARAGE,
@@ -428,6 +429,8 @@ test("a race pays a first try, ignores a miss, then pays a retry, and the garage
     blue.click();
     assert.match(page.querySelector(".game-stars")?.textContent ?? "", /8/);
     assert.match(page.querySelector('[data-item="paint:blue"]')?.textContent ?? "", /On your car/);
+    assert.equal(page.querySelector("[data-paint='blue']")?.getAttribute("data-paint"), "blue");
+    assert.ok(page.querySelector(".car-stage")?.getAttribute("data-shocks"));
     await waitFor(() => calls.some((call) => call.method === "PUT" && call.body?.includes("\"blue\"")));
     const put = [...calls].reverse().find((call) => call.method === "PUT" && call.body?.includes("\"blue\""));
     const body = JSON.parse(put?.body ?? "{}") as { score?: number; state?: { coins?: number; earned?: number; car?: { paint?: string } } };
@@ -480,6 +483,89 @@ test("eight correct answers open a race with steer and boost", async () => {
     restoreWindow(previous);
   }
 });
+
+test("car art shows wheels, a spoiler, and suspension without changing the save", () => {
+  const stock = carMarkup({
+    paint: "red",
+    wheels: "plain",
+    spoiler: "none",
+    sticker: "none",
+    flame: "off",
+    horn: "beep",
+  }, false, { speed: 0, torque: 0, shocks: 0 });
+  const tuned = carMarkup({
+    paint: "blue",
+    wheels: "chunky",
+    spoiler: "tall",
+    sticker: "star",
+    flame: "big",
+    horn: "toot",
+  }, true, { speed: 4, torque: 3, shocks: 5 });
+  assert.match(stock, /data-wheel-r="24"/);
+  assert.match(tuned, /data-wheel-r="32"/);
+  assert.match(tuned, /data-part="spoiler"/);
+  assert.match(tuned, /data-part="springs"/);
+  assert.match(tuned, /data-part="stripe"/);
+  assert.match(tuned, /data-part="scoop"/);
+  assert.match(tuned, /data-part="flame"/);
+  assert.equal(stock.includes('data-part="spoiler"'), false);
+  assert.equal(stock.includes('data-part="springs"'), false);
+  assert.equal(stock.includes('data-part="stripe"'), false);
+  assert.equal(/https?:\/\//.test(tuned), false);
+});
+
+test("the race view draws a countdown, a drive, and a finish", () => {
+  const car = {
+    paint: "blue",
+    wheels: "chunky",
+    spoiler: "tall",
+    sticker: "star",
+    flame: "big",
+    horn: "toot",
+  };
+  const perf = { speed: 3, torque: 2, shocks: 4 };
+  const board = fakeCanvas();
+  const countdown = createRace(perf, car, 3, 3.2);
+  drawRaceFrame(board.ctx, countdown, 640, 360, 0.4, { perf });
+  assert.ok(board.fills > 40);
+
+  let racing = createRace(perf, car, 3, 0);
+  racing = stepRace(racing, 0.4, { left: true, right: false, boost: true });
+  const drive = fakeCanvas();
+  drawRaceFrame(drive.ctx, racing, 800, 450, 2.2, { perf });
+  assert.ok(drive.fills > 40);
+
+  const still = fakeCanvas();
+  drawRaceFrame(still.ctx, racing, 800, 450, 2.2, { perf, reducedMotion: true });
+  assert.ok(still.fills > 40);
+
+  const done = fakeCanvas();
+  drawRaceFrame(done.ctx, { ...racing, phase: "done", place: 1 }, 640, 360, 4, { perf, reducedMotion: true });
+  assert.ok(done.fills > 20);
+  assert.doesNotThrow(() => drawRaceFrame(done.ctx, racing, 4, 4, 0, { perf }));
+});
+
+function fakeCanvas(): { ctx: CanvasRenderingContext2D; fills: number } {
+  let fills = 0;
+  const grad = { addColorStop() { /* gradient stops are visual only */ } };
+  const ctx = new Proxy({} as CanvasRenderingContext2D, {
+    get(_target, prop) {
+      if (prop === "fill" || prop === "fillRect") return () => { fills += 1; };
+      if (prop === "createLinearGradient" || prop === "createRadialGradient") return () => grad;
+      if (typeof prop === "string") return () => undefined;
+      return undefined;
+    },
+    set() {
+      return true;
+    },
+  });
+  return {
+    ctx,
+    get fills() {
+      return fills;
+    },
+  };
+}
 
 function distanceAfter(perf: PerfLevels, seconds: number): number {
   let world = createRace(perf, undefined, 1, 0);

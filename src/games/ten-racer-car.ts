@@ -5,6 +5,11 @@ export const HORN_IDS = ["beep", "toot", "honk", "chirp"] as const;
 
 export type BodyKind = "sport" | "truck" | "buggy";
 
+/** How the performance upgrades show up on the car. Drawing only. */
+export type CarLook = { speed: number; torque: number; shocks: number };
+
+const STOCK_LOOK: CarLook = { speed: 0, torque: 0, shocks: 0 };
+
 const PAINT: Record<string, string> = {
   red: "#e23b2f",
   blue: "#2f6fdd",
@@ -13,6 +18,8 @@ const PAINT: Record<string, string> = {
   orange: "#f07a14",
   purple: "#7a45c4",
 };
+
+const INK = "#241c16";
 
 type HornNote = { freq: number; ms: number; gap: number };
 type HornSpec = { type: OscillatorType; notes: HornNote[] };
@@ -74,13 +81,26 @@ function tone(notes: HornNote[], type: OscillatorType, volume: number): void {
   }
 }
 
-export function carMarkup(car: CarStyle, showFlame: boolean): string {
+export function carMarkup(car: CarStyle, showFlame: boolean, look: CarLook = STOCK_LOOK): string {
   const paint = paintHex(car.paint);
-  const light = shade(paint, 48);
-  const dark = shade(paint, -36);
+  const light = shade(paint, 52);
+  const dark = shade(paint, -42);
   const id = `ten-paint-${stamp}`;
   stamp += 1;
-  return `<svg viewBox="0 0 340 180" width="100%" height="100%" aria-hidden="true" focusable="false"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${light}"/><stop offset="0.45" stop-color="${paint}"/><stop offset="1" stop-color="${dark}"/></linearGradient></defs>${flameMarkup(car.flame, showFlame)}<ellipse cx="176" cy="158" rx="118" ry="8" fill="#241c16" opacity="0.16"/>${spoilerMarkup(car.spoiler)}<path d="M86 132 C86 108 112 96 142 92 L176 62 C188 52 230 52 246 66 L278 96 C312 100 322 116 318 134 Z" fill="url(#${id})" stroke="#241c16" stroke-width="4" stroke-linejoin="round"/><path d="M184 66 H232 L256 96 H176 Z" fill="#d7f4ff" stroke="#241c16" stroke-width="3"/><path d="M196 72 H226 L240 90 H190 Z" fill="#ffffff" opacity="0.55"/><path d="M118 108 H168" stroke="#fffdf8" stroke-width="5" stroke-linecap="round" opacity="0.55"/><rect x="78" y="112" width="14" height="16" rx="3" fill="#ffd0c8" stroke="#241c16" stroke-width="2"/><circle cx="304" cy="116" r="8" fill="#fff6c2" stroke="#241c16" stroke-width="2"/>${stickerMarkup(car.sticker)}${wheelMarkup(128, car.wheels)}${wheelMarkup(262, car.wheels)}</svg>`;
+  const speed = clampLook(look.speed);
+  const torque = clampLook(look.torque);
+  const shocks = clampLook(look.shocks);
+  const chunky = car.wheels === "chunky";
+  const wheelR = chunky ? 32 : car.wheels === "sport" ? 26 : 24;
+  const lift = shocks * 7;
+  const ground = 208;
+  const wheelY = ground - wheelR;
+  const wheelTop = wheelY - wheelR;
+  const bodyBottom = wheelTop - lift;
+  const roof = bodyBottom - 58;
+  const rearX = 112;
+  const frontX = 274;
+  return `<svg viewBox="0 0 380 230" width="100%" height="100%" aria-hidden="true" focusable="false" data-wheels="${car.wheels}" data-spoiler="${car.spoiler}" data-flame="${car.flame}" data-speed="${speed}" data-torque="${torque}" data-shocks="${shocks}" data-wheel-r="${wheelR}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${light}"/><stop offset="0.42" stop-color="${paint}"/><stop offset="1" stop-color="${dark}"/></linearGradient></defs><ellipse cx="196" cy="${ground}" rx="132" ry="8" fill="${INK}" opacity="0.16"/>${sideFlame(car.flame, showFlame, bodyBottom)}${sideWheel(rearX, wheelY, wheelR, car.wheels)}${sideWheel(frontX, wheelY, wheelR, car.wheels)}${springsMarkup(shocks, rearX, frontX, bodyBottom, wheelTop)}<path d="M86 ${bodyBottom} L86 ${bodyBottom - 18} C86 ${bodyBottom - 46} 124 ${roof} 162 ${roof} L214 ${roof} C252 ${roof} 276 ${bodyBottom - 40} 300 ${bodyBottom - 22} L332 ${bodyBottom - 12} Q340 ${bodyBottom - 4} 324 ${bodyBottom} Z" fill="url(#${id})" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>${stripeMarkup(speed, roof, bodyBottom)}${scoopMarkup(torque, bodyBottom)}<path d="M156 ${roof + 10} H214 L238 ${bodyBottom - 26} H172 Z" fill="#d7f4ff" stroke="${INK}" stroke-width="3"/><path d="M168 ${roof + 16} H204 L214 ${bodyBottom - 32} H178 Z" fill="#ffffff" opacity="0.55"/>${spoilerMarkup(car.spoiler, roof, bodyBottom)}${sideSticker(car.sticker, bodyBottom)}<circle cx="318" cy="${bodyBottom - 16}" r="7" fill="#fff6c2" stroke="${INK}" stroke-width="2"/><rect x="92" y="${bodyBottom - 20}" width="12" height="10" rx="2" fill="#ffd0c8" stroke="${INK}" stroke-width="2"/></svg>`;
 }
 
 export function drawRearCar(
@@ -92,87 +112,207 @@ export function drawRearCar(
   width: number,
   boost: boolean,
   flicker = 0,
+  look: CarLook = STOCK_LOOK,
+  spin = 0,
 ): void {
   if (width < 8) return;
   const paint = paintHex(car.paint);
-  const light = shade(paint, 42);
-  const dark = shade(paint, -32);
+  const light = shade(paint, 46);
+  const dark = shade(paint, -36);
   const u = width / 100;
+  const tuned = {
+    speed: clampLook(look.speed),
+    torque: clampLook(look.torque),
+    shocks: clampLook(look.shocks),
+  };
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(u, u);
-  ctx.fillStyle = "rgba(36,28,22,0.18)";
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.fillStyle = "rgba(36,28,22,0.2)";
   ctx.beginPath();
-  ctx.ellipse(0, -6, 46, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, -2, 48, 7, 0, 0, Math.PI * 2);
   ctx.fill();
   if (boost) flameRear(ctx, car.flame, flicker);
-  if (kind === "truck") drawTruck(ctx, paint, light, dark, car);
-  else if (kind === "buggy") drawBuggy(ctx, paint, light, dark, car);
-  else drawSport(ctx, paint, light, dark, car);
+  if (kind === "truck") drawTruck(ctx, paint, light, dark, car, tuned, boost, spin);
+  else if (kind === "buggy") drawBuggy(ctx, paint, light, dark, car, tuned, boost, spin);
+  else drawSport(ctx, paint, light, dark, car, tuned, boost, spin);
   ctx.restore();
 }
 
-function drawSport(ctx: CanvasRenderingContext2D, paint: string, light: string, dark: string, car: CarStyle): void {
-  wheelRear(ctx, -32, car.wheels, 14);
-  wheelRear(ctx, 32, car.wheels, 14);
-  body(ctx, -38, -70, 76, 46, 10, paint, light, dark);
-  body(ctx, -24, -98, 48, 32, 8, paint, light, dark);
-  ctx.fillStyle = "#d7f4ff";
-  ctx.strokeStyle = "#241c16";
-  ctx.lineWidth = 2;
-  roundRect(ctx, -18, -92, 36, 18, 4);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = "rgba(255,255,255,0.55)";
-  roundRect(ctx, -12, -88, 12, 7, 2);
-  ctx.fill();
-  lights(ctx, -26, 26, -34);
-  spoilerRear(ctx, car.spoiler, 44, -98);
-  stickerRear(ctx, car.sticker, 0, -52);
+function drawSport(
+  ctx: CanvasRenderingContext2D,
+  paint: string,
+  light: string,
+  dark: string,
+  car: CarStyle,
+  look: CarLook,
+  boost: boolean,
+  spin: number,
+): void {
+  const ride = look.shocks * 3.2;
+  const radius = wheelSize(car.wheels);
+  const spread = car.wheels === "chunky" ? 40 : 34;
+  const bb = -2 * radius - ride;
+  axle(ctx, spread, radius, look.shocks);
+  if (look.shocks > 0) wishbone(ctx, spread, radius, bb);
+  wheelRear(ctx, -spread, car.wheels, radius, spin);
+  wheelRear(ctx, spread, car.wheels, radius, spin);
+  suspension(ctx, spread, radius, ride, look.shocks);
+  if (ride < 6) {
+    fender(ctx, -spread, -radius, radius + 3, paint);
+    fender(ctx, spread, -radius, radius + 3, paint);
+  }
+  body(ctx, -42, bb - 38, 84, 40, 12, paint, light, dark);
+  body(ctx, -28, bb - 70, 56, 36, 10, paint, light, dark);
+  glass(ctx, -20, bb - 64, 40, 20);
+  if (look.speed >= 2) trunkStripe(ctx, 0, bb - 34, look.speed);
+  tailLamps(ctx, -30, 30, bb - 10, boost);
+  bumper(ctx, bb, look.torque);
+  exhausts(ctx, bb, look.speed, boost);
+  spoilerRear(ctx, car.spoiler, 52, bb - 70);
+  stickerRear(ctx, car.sticker, 0, bb - 22);
 }
 
-function drawTruck(ctx: CanvasRenderingContext2D, paint: string, light: string, dark: string, car: CarStyle): void {
-  wheelRear(ctx, -34, car.wheels, 16);
-  wheelRear(ctx, 34, car.wheels, 16);
-  body(ctx, -42, -96, 84, 70, 8, paint, light, dark);
-  ctx.fillStyle = "#d7f4ff";
-  ctx.strokeStyle = "#241c16";
-  ctx.lineWidth = 2;
-  roundRect(ctx, -26, -88, 52, 22, 4);
+function drawTruck(
+  ctx: CanvasRenderingContext2D,
+  paint: string,
+  light: string,
+  dark: string,
+  car: CarStyle,
+  look: CarLook,
+  boost: boolean,
+  spin: number,
+): void {
+  const ride = look.shocks * 2.6;
+  const radius = wheelSize(car.wheels) + 1;
+  const spread = 38;
+  const bb = -2 * radius - ride;
+  axle(ctx, spread, radius, look.shocks);
+  if (look.shocks > 0) wishbone(ctx, spread, radius, bb);
+  wheelRear(ctx, -spread, car.wheels, radius, spin);
+  wheelRear(ctx, spread, car.wheels, radius, spin);
+  suspension(ctx, spread, radius, ride, look.shocks);
+  body(ctx, -46, bb - 62, 92, 64, 8, paint, light, dark);
+  ctx.fillStyle = dark;
+  roundRect(ctx, -40, bb - 28, 80, 16, 3);
   ctx.fill();
-  ctx.stroke();
-  lights(ctx, -30, 30, -32);
-  spoilerRear(ctx, car.spoiler === "none" ? "small" : car.spoiler, 48, -96);
-  stickerRear(ctx, car.sticker, 0, -48);
+  glass(ctx, -30, bb - 54, 60, 20);
+  if (look.speed >= 2) trunkStripe(ctx, 0, bb - 24, look.speed);
+  tailLamps(ctx, -34, 34, bb - 8, boost);
+  bumper(ctx, bb, Math.max(2, look.torque));
+  spoilerRear(ctx, car.spoiler === "none" ? "small" : car.spoiler, 58, bb - 62);
+  stickerRear(ctx, car.sticker, 0, bb - 40);
 }
 
-function drawBuggy(ctx: CanvasRenderingContext2D, paint: string, light: string, dark: string, car: CarStyle): void {
-  wheelRear(ctx, -38, car.wheels, 22);
-  wheelRear(ctx, 38, car.wheels, 22);
+function drawBuggy(
+  ctx: CanvasRenderingContext2D,
+  paint: string,
+  light: string,
+  dark: string,
+  car: CarStyle,
+  look: CarLook,
+  boost: boolean,
+  spin: number,
+): void {
+  const ride = look.shocks * 2.2;
+  const radius = wheelSize(car.wheels) + 6;
+  const spread = 42;
+  axle(ctx, spread, radius, look.shocks);
+  if (look.shocks > 0) wishbone(ctx, spread, radius, -2 * radius - ride);
+  wheelRear(ctx, -spread, car.wheels, radius, spin);
+  wheelRear(ctx, spread, car.wheels, radius, spin);
+  suspension(ctx, spread, radius, ride + 4, look.shocks);
+  const cy = -2 * radius - 2 - ride;
   ctx.fillStyle = dark;
   ctx.beginPath();
-  ctx.ellipse(0, -58, 48, 36, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, cy + 6, 36, 28, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = paint;
   ctx.beginPath();
-  ctx.ellipse(0, -64, 44, 32, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, cy, 34, 26, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = light;
   ctx.beginPath();
-  ctx.ellipse(-8, -74, 18, 10, 0, 0, Math.PI * 2);
+  ctx.ellipse(-8, cy - 10, 14, 8, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = "#241c16";
-  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.ellipse(0, -64, 44, 32, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, cy, 34, 26, 0, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.fillStyle = "#d7f4ff";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.ellipse(0, -78, 22, 12, 0, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.moveTo(-22, cy + 8);
+  ctx.lineTo(-22, cy - 30);
+  ctx.lineTo(22, cy - 30);
+  ctx.lineTo(22, cy + 8);
   ctx.stroke();
-  lights(ctx, -28, 28, -48);
-  stickerRear(ctx, car.sticker, 0, -58);
+  glass(ctx, -16, cy - 22, 32, 16);
+  tailLamps(ctx, -26, 26, cy + 10, boost);
+  if (look.speed >= 2) trunkStripe(ctx, 0, cy - 4, look.speed);
+  stickerRear(ctx, car.sticker, 0, cy + 2);
+}
+
+function wishbone(ctx: CanvasRenderingContext2D, spread: number, radius: number, bodyY: number): void {
+  ctx.strokeStyle = "#3e4654";
+  ctx.lineWidth = 3;
+  for (const side of [-1, 1]) {
+    const hubX = side * spread;
+    ctx.beginPath();
+    ctx.moveTo(hubX * 0.42, bodyY + 6);
+    ctx.lineTo(hubX, -radius);
+    ctx.moveTo(hubX * 0.12, bodyY + 6);
+    ctx.lineTo(hubX, -radius);
+    ctx.stroke();
+  }
+}
+
+function axle(ctx: CanvasRenderingContext2D, spread: number, radius: number, shocks: number): void {
+  if (shocks <= 0) return;
+  ctx.strokeStyle = "#5c6772";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-spread + 2, -radius);
+  ctx.lineTo(spread - 2, -radius);
+  ctx.stroke();
+}
+
+function suspension(ctx: CanvasRenderingContext2D, spread: number, radius: number, ride: number, shocks: number): void {
+  if (shocks <= 0 || ride < 6) return;
+  const wheelTop = -2 * radius;
+  const top = wheelTop - ride + 3;
+  spring(ctx, -spread + radius * 0.15, top, wheelTop);
+  spring(ctx, spread - radius * 0.15, top, wheelTop);
+}
+
+function spring(ctx: CanvasRenderingContext2D, x: number, top: number, bottom: number): void {
+  const coils = 4;
+  const span = bottom - top;
+  if (span < 6) return;
+  ctx.strokeStyle = "#5c6772";
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(x, top);
+  for (let i = 0; i < coils; i += 1) {
+    const y = top + (span * (i + 0.5)) / coils;
+    ctx.lineTo(x + (i % 2 === 0 ? 5 : -5), y);
+  }
+  ctx.lineTo(x, bottom);
+  ctx.stroke();
+}
+
+function fender(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, paint: string): void {
+  ctx.strokeStyle = paint;
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, Math.PI * 1.08, Math.PI * 1.92);
+  ctx.stroke();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.stroke();
 }
 
 function body(
@@ -187,67 +327,171 @@ function body(
   dark: string,
 ): void {
   ctx.fillStyle = dark;
-  roundRect(ctx, x, y + 4, w, h, r);
+  roundRect(ctx, x + 2, y + 5, w - 4, h, r);
   ctx.fill();
-  ctx.fillStyle = paint;
+  const gradient = ctx.createLinearGradient(x, y, x, y + h);
+  gradient.addColorStop(0, light);
+  gradient.addColorStop(0.45, paint);
+  gradient.addColorStop(1, dark);
+  ctx.fillStyle = gradient;
   roundRect(ctx, x, y, w, h, r);
   ctx.fill();
-  ctx.fillStyle = light;
-  roundRect(ctx, x + 6, y + 4, w * 0.42, 8, 3);
+  ctx.fillStyle = "rgba(255,255,255,0.28)";
+  roundRect(ctx, x + w * 0.12, y + 4, w * 0.34, Math.max(4, h * 0.16), 3);
   ctx.fill();
-  ctx.strokeStyle = "#241c16";
+  ctx.strokeStyle = INK;
   ctx.lineWidth = 2.5;
   roundRect(ctx, x, y, w, h, r);
   ctx.stroke();
 }
 
-function lights(ctx: CanvasRenderingContext2D, left: number, right: number, y: number): void {
-  for (const cx of [left, right]) {
-    ctx.fillStyle = "#ffd6cc";
-    ctx.strokeStyle = "#241c16";
-    ctx.lineWidth = 2;
-    roundRect(ctx, cx - 8, y, 16, 12, 3);
-    ctx.fill();
-    ctx.stroke();
+function glass(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+  ctx.fillStyle = "#b9e7fb";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  roundRect(ctx, x, y, w, h, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,0.65)";
+  roundRect(ctx, x + 3, y + 3, w * 0.28, h * 0.35, 2);
+  ctx.fill();
+}
+
+function trunkStripe(ctx: CanvasRenderingContext2D, x: number, y: number, speed: number): void {
+  ctx.fillStyle = "rgba(255,253,248,0.88)";
+  ctx.fillRect(x - 2, y, 4, 22);
+  if (speed >= 4) {
+    ctx.fillRect(x - 10, y + 2, 3, 18);
+    ctx.fillRect(x + 7, y + 2, 3, 18);
   }
 }
 
-function wheelRear(ctx: CanvasRenderingContext2D, cx: number, id: string, radius: number): void {
-  const chunky = id === "chunky";
-  const r = chunky ? radius + 4 : radius;
-  ctx.fillStyle = "#241c16";
-  ctx.beginPath();
-  ctx.arc(cx, -r * 0.15, r, 0, Math.PI * 2);
+function tailLamps(ctx: CanvasRenderingContext2D, left: number, right: number, y: number, boost: boolean): void {
+  for (const cx of [left, right]) {
+    ctx.fillStyle = boost ? "#ffd15c" : "#ff5a4a";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, y, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = boost ? "#fff6c2" : "#ffd0c8";
+    ctx.beginPath();
+    ctx.arc(cx - 1.5, y - 1.5, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function bumper(ctx: CanvasRenderingContext2D, y: number, torque: number): void {
+  ctx.fillStyle = "#2c313a";
+  roundRect(ctx, -36, y - 4, 72, 8, 3);
   ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  roundRect(ctx, -36, y - 4, 72, 8, 3);
+  ctx.stroke();
+  if (torque < 2) return;
+  const fins = torque >= 4 ? 5 : 3;
+  ctx.fillStyle = INK;
+  for (let i = 0; i < fins; i += 1) {
+    const x = -16 + (i * 32) / Math.max(1, fins - 1);
+    ctx.fillRect(x, y + 3, 3, 6 + torque);
+  }
+}
+
+function exhausts(ctx: CanvasRenderingContext2D, y: number, speed: number, boost: boolean): void {
+  if (speed < 3 && !boost) return;
+  for (const x of [-22, 22]) {
+    ctx.fillStyle = "#1b1f26";
+    ctx.beginPath();
+    ctx.arc(x, y + 2, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    if (boost) {
+      ctx.fillStyle = "#ffd15c";
+      ctx.beginPath();
+      ctx.arc(x, y + 2, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function wheelSize(id: string): number {
+  if (id === "chunky") return 20;
+  if (id === "sport") return 16;
+  return 14.5;
+}
+
+function wheelRear(ctx: CanvasRenderingContext2D, cx: number, id: string, radius: number, spin: number): void {
+  const cy = -radius;
+  ctx.fillStyle = "#1b1a18";
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#3a342e";
+  ctx.lineWidth = Math.max(2, radius * 0.16);
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius * 0.78, 0, Math.PI * 2);
+  ctx.stroke();
   if (id === "sport") {
     ctx.strokeStyle = "#e23b2f";
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(cx, -r * 0.15, r * 0.62, 0, Math.PI * 2);
+    ctx.arc(cx, cy, radius * 0.62, 0, Math.PI * 2);
     ctx.stroke();
   }
-  ctx.fillStyle = id === "star" ? "#f2c014" : id === "sport" ? "#ffffff" : "#dedede";
-  ctx.strokeStyle = "#241c16";
+  ctx.fillStyle = id === "star" ? "#f2c014" : id === "sport" ? "#f7f8fb" : "#d5d8df";
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius * 0.42, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(spin);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
+  const spokes = id === "sport" ? 5 : 3;
+  for (let i = 0; i < spokes; i += 1) {
+    const angle = (i / spokes) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(angle) * radius * 0.36, Math.sin(angle) * radius * 0.36);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.fillStyle = "#f7f8fb";
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius * 0.12, 0, Math.PI * 2);
+  ctx.fill();
+  if (id === "star") {
+    ctx.fillStyle = "#f2c014";
+    star(ctx, cx, cy, radius * 0.24);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+  ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(cx, -r * 0.15, id === "star" ? r * 0.38 : r * 0.32, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.stroke();
-  if (id === "star") {
-    ctx.fillStyle = "#241c16";
-    star(ctx, cx, -r * 0.15, r * 0.22);
-  }
 }
 
 function spoilerRear(ctx: CanvasRenderingContext2D, id: string, span: number, roof: number): void {
   if (id === "none") return;
   const tall = id === "tall";
-  const rise = tall ? 14 : 8;
-  ctx.fillStyle = "#241c16";
-  ctx.fillRect(-span * 0.28, roof - rise, 5, rise);
-  ctx.fillRect(span * 0.18, roof - rise, 5, rise);
-  roundRect(ctx, -span / 2, roof - rise - 7, span, 7, 2);
+  const rise = tall ? 18 : 9;
+  const wingY = roof - rise;
+  ctx.fillStyle = INK;
+  ctx.fillRect(-span * 0.28, wingY, 4, rise);
+  ctx.fillRect(span * 0.22, wingY, 4, rise);
+  roundRect(ctx, -span * 0.62, wingY - 7, span * 1.24, 8, 2);
   ctx.fill();
+  ctx.fillStyle = "#3a342e";
+  roundRect(ctx, -span * 0.5, wingY - 5, span, 3, 1);
+  ctx.fill();
+  if (!tall) return;
+  ctx.fillStyle = INK;
+  ctx.fillRect(-span * 0.62, wingY - 14, 4, 16);
+  ctx.fillRect(span * 0.62 - 4, wingY - 14, 4, 16);
 }
 
 function stickerRear(ctx: CanvasRenderingContext2D, id: string, x: number, y: number): void {
@@ -255,7 +499,7 @@ function stickerRear(ctx: CanvasRenderingContext2D, id: string, x: number, y: nu
   ctx.save();
   ctx.translate(x, y);
   ctx.fillStyle = id === "heart" ? "#e23b2f" : "#f2c014";
-  ctx.strokeStyle = "#241c16";
+  ctx.strokeStyle = INK;
   ctx.lineWidth = 1.5;
   if (id === "heart") {
     ctx.beginPath();
@@ -286,9 +530,7 @@ function stickerRear(ctx: CanvasRenderingContext2D, id: string, x: number, y: nu
     ctx.fill();
     ctx.stroke();
   } else {
-    star(ctx, 0, 0, 10);
-    ctx.fillStyle = "#f2c014";
-    ctx.fill();
+    star(ctx, 0, 0, 9);
     ctx.stroke();
   }
   ctx.restore();
@@ -296,18 +538,23 @@ function stickerRear(ctx: CanvasRenderingContext2D, id: string, x: number, y: nu
 
 function flameRear(ctx: CanvasRenderingContext2D, id: string, flicker: number): void {
   const big = id === "big";
-  const h = (big ? 34 : 22) + Math.sin(flicker * 18) * 4;
-  ctx.fillStyle = "#ff8a1e";
+  const h = (big ? 28 : 18) + Math.sin(flicker * 18) * 4;
+  jet(ctx, -46, -8, h * 0.85, big ? 12 : 8);
+  jet(ctx, 46, -8, h * 0.75, big ? 12 : 8);
+  jet(ctx, 0, 4, h * 0.45, big ? 10 : 7);
+}
+
+function jet(ctx: CanvasRenderingContext2D, x: number, y: number, length: number, width: number): void {
+  ctx.fillStyle = "#ff7a18";
   ctx.beginPath();
-  ctx.moveTo(-16, -8);
-  ctx.quadraticCurveTo(-20, -h, 0, -h - 8);
-  ctx.quadraticCurveTo(20, -h, 16, -8);
+  ctx.moveTo(x - width, y);
+  ctx.quadraticCurveTo(x - width * 0.4, y + length * 0.55, x, y + length);
+  ctx.quadraticCurveTo(x + width * 0.4, y + length * 0.55, x + width, y);
   ctx.fill();
-  ctx.fillStyle = "#ffd15c";
+  ctx.fillStyle = "#ffe27a";
   ctx.beginPath();
-  ctx.moveTo(-8, -8);
-  ctx.quadraticCurveTo(-6, -h * 0.6, 0, -h);
-  ctx.quadraticCurveTo(6, -h * 0.6, 8, -8);
+  ctx.moveTo(x - width * 0.45, y);
+  ctx.quadraticCurveTo(x, y + length * 0.45, x + width * 0.45, y);
   ctx.fill();
 }
 
@@ -336,47 +583,90 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-function flameMarkup(id: string, show: boolean): string {
+function springsMarkup(shocks: number, rearX: number, frontX: number, bodyBottom: number, wheelTop: number): string {
+  if (shocks <= 0) return "";
+  const coil = (x: number) => {
+    const top = bodyBottom + 2;
+    const bottom = wheelTop + 1;
+    const span = bottom - top;
+    if (span < 8) return "";
+    let d = `M${x} ${top.toFixed(1)}`;
+    for (let i = 0; i < 5; i += 1) {
+      const y = top + (span * (i + 0.5)) / 5;
+      const sx = x + (i % 2 === 0 ? 7 : -7);
+      d += ` L${sx} ${y.toFixed(1)}`;
+    }
+    d += ` L${x} ${bottom.toFixed(1)}`;
+    return `<path d="${d}" fill="none" stroke="#5c6772" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  };
+  return `<g data-part="springs">${coil(rearX)}${coil(frontX)}</g>`;
+}
+
+function sideFlame(id: string, show: boolean, bodyBottom: number): string {
   if (!show || id === "off") return "";
   const big = id === "big";
+  const y = bodyBottom - 8;
   const extra = big
-    ? `<path d="M78 118 C48 112 54 150 84 146 C64 136 66 126 78 118 Z" fill="#ffd15c" stroke="#241c16" stroke-width="2"/>`
+    ? `<path d="M70 ${y + 6} C36 ${y} 42 ${y + 36} 74 ${y + 30} C54 ${y + 22} 56 ${y + 12} 70 ${y + 6} Z" fill="#ffd15c" stroke="${INK}" stroke-width="2"/>`
     : "";
-  return `<path d="M74 104 C40 100 48 142 80 138 C58 126 60 114 74 104 Z" fill="#ff8a1e" stroke="#241c16" stroke-width="2"/>${extra}`;
+  return `<g data-part="flame"><path d="M78 ${y} C40 ${y - 4} 46 ${y + 34} 82 ${y + 28} C58 ${y + 18} 60 ${y + 8} 78 ${y} Z" fill="#ff8a1e" stroke="${INK}" stroke-width="2"/>${extra}</g>`;
 }
 
-function spoilerMarkup(id: string): string {
-  if (id === "tall") return `<path d="M48 28 H96 L88 78 H62 Z" fill="#241c16"/>`;
-  if (id === "small") return `<path d="M58 64 H98 L92 84 H68 Z" fill="#241c16"/>`;
-  return "";
+function spoilerMarkup(id: string, roof: number, bodyBottom: number): string {
+  if (id === "none") return "";
+  const tall = id === "tall";
+  const wingY = tall ? roof - 28 : roof - 6;
+  const strutBottom = bodyBottom - 20;
+  return `<g data-part="spoiler"><rect x="78" y="${wingY}" width="6" height="${strutBottom - wingY}" fill="${INK}"/><rect x="112" y="${wingY}" width="6" height="${strutBottom - wingY}" fill="${INK}"/><rect x="62" y="${wingY - 8}" width="70" height="10" rx="3" fill="${INK}"/>${tall ? `<rect x="60" y="${wingY - 16}" width="6" height="20" fill="${INK}"/><rect x="128" y="${wingY - 16}" width="6" height="20" fill="${INK}"/>` : ""}</g>`;
 }
 
-function stickerMarkup(id: string): string {
+function stripeMarkup(speed: number, roof: number, bodyBottom: number): string {
+  if (speed < 2) return "";
+  const y = roof + 18;
+  const extra = speed >= 4
+    ? `<path d="M150 ${y + 8} Q210 ${bodyBottom - 18} 312 ${bodyBottom - 16}" fill="none" stroke="#fffdf8" stroke-width="3" stroke-linecap="round" opacity="0.8"/>`
+    : "";
+  return `<g data-part="stripe"><path d="M148 ${y} Q214 ${bodyBottom - 8} 318 ${bodyBottom - 14}" fill="none" stroke="#fffdf8" stroke-width="6" stroke-linecap="round" opacity="0.85"/>${extra}</g>`;
+}
+
+function scoopMarkup(torque: number, bodyBottom: number): string {
+  if (torque < 1) return "";
+  const h = 7 + torque * 2;
+  const y = bodyBottom - 24 - h;
+  return `<g data-part="scoop"><ellipse cx="292" cy="${y + h}" rx="18" ry="${h}" fill="#241c16" opacity="0.25"/><ellipse cx="292" cy="${y + h * 0.7}" rx="14" ry="${Math.max(4, h * 0.55)}" fill="#fffdf8" opacity="0.35" stroke="${INK}" stroke-width="2"/></g>`;
+}
+
+function sideSticker(id: string, bodyBottom: number): string {
+  const y = bodyBottom - 18;
   if (id === "star") {
-    return `<polygon points="214,104 218,114 230,114 220,121 224,132 214,125 204,132 208,121 198,114 210,114" fill="#f2c014" stroke="#241c16" stroke-width="1.5"/>`;
+    return `<polygon points="196,${y - 16} 200,${y - 6} 212,${y - 6} 202,${y + 1} 206,${y + 12} 196,${y + 5} 186,${y + 12} 190,${y + 1} 180,${y - 6} 192,${y - 6}" fill="#f2c014" stroke="${INK}" stroke-width="1.5"/>`;
   }
   if (id === "bolt") {
-    return `<polygon points="220,100 206,120 216,120 208,138 230,116 218,116" fill="#f2c014" stroke="#241c16" stroke-width="1.5"/>`;
+    return `<polygon points="204,${y - 16} 190,${y} 200,${y} 192,${y + 16} 214,${y - 4} 202,${y - 4}" fill="#f2c014" stroke="${INK}" stroke-width="1.5"/>`;
   }
   if (id === "heart") {
-    return `<path d="M214 132 C204 120 204 110 214 116 C224 110 224 120 214 132 Z" fill="#e23b2f" stroke="#241c16" stroke-width="1.5"/>`;
+    return `<path d="M196 ${y + 12} C186 ${y} 186 ${y - 10} 196 ${y - 4} C206 ${y - 10} 206 ${y} 196 ${y + 12} Z" fill="#e23b2f" stroke="${INK}" stroke-width="1.5"/>`;
   }
   if (id === "flag") {
-    return `<path d="M204 102 H228 L220 112 L228 122 H204 Z" fill="#f2c014" stroke="#241c16" stroke-width="1.5"/>`;
+    return `<path d="M184 ${y - 12} H210 L202 ${y - 2} L210 ${y + 8} H184 Z" fill="#f2c014" stroke="${INK}" stroke-width="1.5"/>`;
   }
   return "";
 }
 
-function wheelMarkup(cx: number, id: string): string {
-  const chunky = id === "chunky";
-  const radius = chunky ? 28 : 22;
-  const hub = id === "star"
-    ? `<polygon points="${cx},112 ${cx + 4},122 ${cx + 14},122 ${cx + 6},128 ${cx + 9},138 ${cx},132 ${cx - 9},138 ${cx - 6},128 ${cx - 14},122 ${cx - 4},122" fill="#f2c014" stroke="#241c16" stroke-width="1.5"/>`
-    : `<circle cx="${cx}" cy="124" r="${id === "sport" ? 8 : 6}" fill="${id === "sport" ? "#ffffff" : "#dedede"}" stroke="#241c16" stroke-width="2"/>`;
+function sideWheel(cx: number, cy: number, radius: number, id: string): string {
+  const hub = id === "star" ? "#f2c014" : id === "sport" ? "#ffffff" : "#dedede";
   const ring = id === "sport"
-    ? `<circle cx="${cx}" cy="124" r="14" fill="none" stroke="#e23b2f" stroke-width="3"/>`
+    ? `<circle cx="${cx}" cy="${cy}" r="${Math.round(radius * 0.62)}" fill="none" stroke="#e23b2f" stroke-width="3"/>`
     : "";
-  return `<circle cx="${cx}" cy="124" r="${radius}" fill="#241c16"/>${ring}${hub}`;
+  const starHub = id === "star"
+    ? `<polygon points="${cx},${cy - 8} ${cx + 3},${cy - 2} ${cx + 9},${cy - 2} ${cx + 4},${cy + 2} ${cx + 6},${cy + 8} ${cx},${cy + 4} ${cx - 6},${cy + 8} ${cx - 4},${cy + 2} ${cx - 9},${cy - 2} ${cx - 3},${cy - 2}" fill="${INK}"/>`
+    : "";
+  return `<g data-part="wheel"><circle cx="${cx}" cy="${cy}" r="${radius}" fill="#1b1a18" stroke="${INK}" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="${Math.round(radius * 0.72)}" fill="none" stroke="#3a342e" stroke-width="4"/>${ring}<circle cx="${cx}" cy="${cy}" r="${Math.round(radius * 0.38)}" fill="${hub}" stroke="${INK}" stroke-width="2"/>${starHub}</g>`;
+}
+
+function clampLook(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  return Math.min(5, Math.floor(value));
 }
 
 function shade(hex: string, amount: number): string {
