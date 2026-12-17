@@ -278,6 +278,7 @@ export function mountClaw(opts: {
 
   function onPointerDown(event: PointerEvent): void {
     if (event.button !== 0 && event.pointerType === "mouse") return;
+    event.preventDefault();
     dragging = true;
     trolley.classList.add("gliding");
     field.setPointerCapture?.(event.pointerId);

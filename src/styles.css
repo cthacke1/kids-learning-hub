@@ -20,6 +20,9 @@
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
   color: var(--ink);
   background:
     radial-gradient(circle at 8% -8%, #ffe1c4 0, transparent 36%),
@@ -71,6 +74,7 @@ p { margin: 0; }
   position: sticky;
   top: 0;
   z-index: 2;
+  padding-top: env(safe-area-inset-top);
   background: var(--paper);
   border-bottom: 3px solid var(--line);
 }
@@ -239,7 +243,7 @@ main { padding: 1.5rem 0 3rem; }
 
 .field { display: grid; gap: 0.35rem; font-weight: 800; }
 
-input[type="text"], input[type="email"], input[type="password"] {
+input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="tel"], input[type="url"], input[type="number"] {
   width: 100%;
   min-height: 56px;
   border: 3px solid var(--line);
@@ -247,6 +251,7 @@ input[type="text"], input[type="email"], input[type="password"] {
   padding: 0.55rem 0.85rem;
   background: white;
   font-weight: 700;
+  font-size: max(16px, 1.125rem);
 }
 
 .note {
@@ -291,7 +296,11 @@ input[type="text"], input[type="email"], input[type="password"] {
 .prose { display: grid; gap: 0.8rem; max-width: 40rem; }
 .prose h2 { font-size: 1.45rem; margin-top: 0.4rem; }
 
-.foot { padding: 0 0 2rem; color: var(--muted); font-weight: 700; }
+.foot {
+  padding: 0 0 calc(2rem + env(safe-area-inset-bottom));
+  color: var(--muted);
+  font-weight: 700;
+}
 
 details summary { font-weight: 800; cursor: pointer; min-height: 44px; display: flex; align-items: center; }
 details .stack { margin-top: 0.8rem; }
@@ -1866,4 +1875,213 @@ details .stack { margin-top: 0.8rem; }
 @keyframes kq-oops {
   0%, 40% { background: #ffd0c2; }
   100% { background: var(--finger, white); }
+}
+
+button, a, summary, .tile, .choice, .line-btn, .bin, .story-choice, .race-choice, .key, .pick, .face, .pad-btn, .claw-pad, .claw-drop, .kq-cap {
+  touch-action: manipulation;
+}
+
+.race-stage,
+.race-canvas,
+.claw-glass,
+.kq-board {
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+.kq-cap { padding: 0; }
+
+@media (max-width: 932px) {
+  .brand { min-height: 44px; }
+  .foot a, .hero a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  label.row { min-height: 44px; }
+  input[type="checkbox"] { width: 44px; height: 44px; accent-color: var(--clay); }
+  .kicker, .badges li, .spot-tease, .garage-cost, .garage-note, .race-level-trophy { font-size: 1rem; }
+  .scene-hill { left: 0; right: 0; }
+  .car-stage { height: min(150px, 26dvh); }
+  .race-scene { height: min(112px, 20dvh); }
+  .story-emoji { font-size: clamp(3rem, 16vw, 5.2rem); }
+  .kq-row { flex-wrap: wrap; gap: 0.22rem; }
+  .kq-board { gap: 0.25rem; padding: 0.4rem; }
+  .kq-cap {
+    flex: 1 1 44px;
+    min-width: 44px;
+    min-height: 44px;
+    max-width: 4.8rem;
+    font-size: 1.05rem;
+  }
+  .kq-cap.wide { max-width: 8rem; }
+  .kq-cap.space { max-width: 12rem; }
+  .wrap, .card, .passage, .tile-body, .prose, .prompt-line, .lede, .game-step {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 932px) {
+  html.play-lock,
+  html.play-lock body,
+  html.play-lock #app,
+  html.play-lock #app > div {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+  html.play-lock { touch-action: none; }
+  html.play-lock #app > div {
+    display: flex;
+    flex-direction: column;
+  }
+  html.play-lock .top { flex: none; }
+  html.play-lock .foot { display: none; }
+  html.play-lock main {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding-top: 0.4rem;
+    padding-bottom: calc(0.35rem + env(safe-area-inset-bottom));
+  }
+  html.play-lock main > section {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  html.play-lock .race-game > .stack,
+  html.play-lock .story > .stack,
+  html.play-lock .game > .stack {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  html.play-lock .game > .stack {
+    overflow: auto;
+    touch-action: pan-y;
+  }
+  html.play-lock [data-race-phase="race"] {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: auto minmax(72px, 1fr) auto auto auto auto auto;
+    gap: 0.3rem;
+    overflow: hidden;
+  }
+  html.play-lock .race-stage {
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+  }
+  html.play-lock .pad-btn { min-height: 52px; }
+  html.play-lock .story > .stack > .stack {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    overflow: hidden;
+  }
+  html.play-lock .claw-machine {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    grid-template-rows: auto auto minmax(72px, 1fr) auto auto auto;
+    gap: 0.4rem;
+  }
+  html.play-lock .claw-bezel,
+  html.play-lock .claw-glass {
+    height: 100%;
+    min-height: 0;
+  }
+  html.play-lock .claw-controls {
+    grid-template-columns: minmax(0, 1.15fr) minmax(96px, 0.85fr);
+  }
+  html.play-lock .claw-joy {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    grid-template-rows: 48px 40px 48px;
+  }
+  html.play-lock .claw-drop { min-height: 52px; }
+  html.play-lock .kq-board.touch {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    max-height: min(48dvh, 340px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  html.play-lock button,
+  html.play-lock a,
+  html.play-lock .kq-cap {
+    touch-action: manipulation;
+  }
+}
+
+@media (max-width: 932px) and (max-height: 720px) {
+  html.in-game .top { display: none; }
+  html.play-lock .claw-marquee,
+  html.play-lock .claw-hint { display: none; }
+  html.play-lock .claw-glass { height: min(30dvh, 200px); min-height: 110px; }
+  html.play-lock .kq-tip + .quiet { display: none; }
+  html.play-lock .prompt-line { min-height: 0; padding: 0.45rem 0.7rem; }
+  html.play-lock .kq-board { padding: 0.28rem; gap: 0.18rem; }
+  .story-emoji { font-size: 2.4rem; }
+  .story-hear { min-height: 52px; }
+  .story-choice { min-height: 84px; }
+}
+
+@media (max-width: 932px) and (max-height: 500px) {
+  main { padding: 0.3rem 0 0.45rem; }
+  .top-row { min-height: 48px; }
+  h1, .game-bar h1 { font-size: 1.45rem; }
+  .lede, .story-caption, .race-caption { font-size: 1.15rem; }
+  .story-emoji { font-size: 2rem; }
+  .story-card, .race-card { gap: 0.35rem; padding: 0.55rem; }
+  .story-hear, .race-hear { min-height: 44px; font-size: 1rem; padding: 0.35rem 0.7rem; }
+  .story-choice, .race-choice { min-height: 52px; padding: 0.3rem; }
+  .race-num, .race-symbol { font-size: 1.6rem; }
+  .race-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .race-scene, .car-stage, .q-dots { display: none; }
+  .ten-frame { width: min(100%, 132px); gap: 3px; padding: 4px; }
+  .ten-frames { gap: 0.35rem; }
+  html.in-game .top { display: none; }
+  .race-eq { font-size: 1.55rem; }
+  .pin { gap: 0.3rem; }
+  .pin .avatar { display: none; }
+  .key { min-height: 44px; padding: 0.15rem; font-size: 1.35rem; }
+  html.play-lock .top { display: none; }
+  html.play-lock .back-playroom { min-height: 44px; padding: 0.2rem 0.75rem; }
+  html.play-lock .game-step, html.play-lock .race-help, html.play-lock .save-note { display: none; }
+  html.play-lock .pad-btn { min-height: 44px; }
+  html.play-lock .text { min-height: 44px; padding: 0.2rem 0.7rem; }
+  html.play-lock [data-race-phase="race"] { gap: 0.2rem; }
+  html.play-lock .claw-marquee,
+  html.play-lock .claw-prompt,
+  html.play-lock .claw-hint { display: none; }
+  html.play-lock .claw-machine {
+    grid-template-columns: minmax(0, 1fr) minmax(168px, 210px);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+  }
+  html.play-lock .claw-timer { grid-column: 1; grid-row: 1; }
+  html.play-lock .claw-timer-num { font-size: 1.7rem; }
+  html.play-lock .claw-bezel { grid-column: 1; grid-row: 2; height: 100%; min-height: 0; }
+  html.play-lock .claw-controls {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    grid-template-columns: 1fr;
+    align-content: center;
+  }
+  html.play-lock .claw-joy { grid-template-rows: 44px 36px 44px; }
+  html.play-lock .claw-drop { min-height: 52px; }
+  html.play-lock .kq-board.touch { max-height: min(58dvh, 230px); }
 }

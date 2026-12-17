@@ -15,7 +15,7 @@ Games on the shelf today:
 - Proof Picker — find the line that proves an answer, around age 9. Plays in Playroom.
 - Twin Texts — compare two short passages, around age 9. Plays in Playroom.
 - Story Sounds — reading and phonics, around age 6. Listen, then tap. Every 8 questions, a claw machine bonus can win a prize for that child's shelf. Plays in Playroom.
-- Key Quest — typing practice for a reader around age 9. Plays in Playroom. It needs a keyboard.
+- Key Quest — typing practice for a reader around age 9. Plays in Playroom. A phone can tap the on-screen keys. A keyboard still works.
 - Ten Racer — addition and subtraction within 20, around age 6. Correct answers earn coins for a garage. Plays in Playroom. Read aloud uses the device's own voice. There is no timer.
 
 ## Roadmap
@@ -84,7 +84,7 @@ Netlify Identity does not complete signup or login under `netlify dev`. Email si
 
 `npm run dev` starts Vite alone. Use `npx netlify dev` when you want the API and saved progress.
 
-To try Proof Picker, Twin Texts, Story Sounds, Key Quest, or Ten Racer, use `npx netlify dev`, open http://localhost:8888, choose **Local preview**, add a player, and open the game from the shelf. Read aloud uses the browser's own voice. Nothing is recorded. Story Sounds does not use a microphone. Key Quest needs a keyboard. Ten Racer has no timer.
+To try Proof Picker, Twin Texts, Story Sounds, Key Quest, or Ten Racer, use `npx netlify dev`, open http://localhost:8888, choose **Local preview**, add a player, and open the game from the shelf. Read aloud uses the browser's own voice. Nothing is recorded. Story Sounds does not use a microphone. Key Quest can be tapped on the screen or typed on a keyboard. Ten Racer has no timer.
 
 ## Tests
 

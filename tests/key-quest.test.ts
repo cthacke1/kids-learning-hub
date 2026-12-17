@@ -244,7 +244,7 @@ test("every prompt stays inside the keys that lesson has unlocked", () => {
   });
 });
 
-test("touch-only devices are asked for a keyboard, and a fine pointer is not", () => {
+test("a touch-only pointer is detected, and a fine pointer is not", () => {
   assert.equal(needsKeyboard({ coarse: true, fine: false, hover: false }), true);
   assert.equal(needsKeyboard({ coarse: true, fine: true, hover: false }), false);
   assert.equal(needsKeyboard({ coarse: false, fine: true, hover: true }), false);
@@ -257,7 +257,7 @@ test("key quest is an in-Playroom game", () => {
   assert.equal(game?.path, "/play/key-quest");
   assert.equal(game?.url, "");
   assert.equal(game?.origin, "");
-  assert.equal(game?.note, "Needs a keyboard");
+  assert.equal(game?.note, "On-screen keys");
   assert.equal(game?.id, "key-quest");
   assert.equal(game?.title, "Key Quest");
   assert.equal(game?.tagline, "Typing practice");
@@ -291,7 +291,7 @@ test("a round saves level, stars, badges, and aggregate state for the kid who is
   assert.equal(JSON.stringify(progress).includes("strokes"), false);
 });
 
-test("typing advances only on the right key, and a touch screen sees the keyboard message", async () => {
+test("typing advances only on the right key, and a touch screen can tap the on-screen keys", async () => {
   const win = new Window({ url: "http://localhost/play/key-quest" });
   const previous = {
     window: globalThis.window,
@@ -330,17 +330,16 @@ test("typing advances only on the right key, and a touch screen sees the keyboar
     const { keyQuestPage } = await import("../src/games/key-quest");
     const page = keyQuestPage({ nickname: "Pip", onExit: () => undefined });
     (win.document.body as unknown as { append: (node: Node) => void }).append(page);
-    await waitFor(() => page.textContent?.includes("This game needs a keyboard.") === true);
-    assert.match(page.textContent ?? "", /This game needs a keyboard/);
-    click(page, "I have a keyboard");
     await waitFor(() => page.textContent?.includes("Home bumps") === true);
+    assert.equal(page.textContent?.includes("This game needs a keyboard."), false);
     assert.match(page.textContent ?? "", /Hi, Pip/);
     click(page, "Continue Home bumps");
     await waitFor(() => page.querySelector(".prompt-line") != null);
+    assert.ok(page.querySelector("button.kq-cap"));
     assert.ok(page.querySelector('[data-cap="f"].next'));
     assert.match(page.textContent ?? "", /left index finger/);
     assert.match(page.textContent ?? "", /Rest your fingers on the home row/);
-    press(win, "f");
+    click(page, "f");
     assert.equal(page.querySelector(".prompt-ch.done")?.textContent, "f");
     assert.ok(page.querySelector(".prompt-ch.now.space"));
     press(win, "x");

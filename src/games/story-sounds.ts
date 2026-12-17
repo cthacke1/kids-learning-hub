@@ -57,6 +57,7 @@ export function storySoundsPage(opts: {
   const exit = () => {
     stopClaw?.();
     stopClaw = null;
+    document.documentElement.classList.remove("play-lock");
     stopSpeaking();
     opts.onExit();
   };
@@ -74,6 +75,7 @@ export function storySoundsPage(opts: {
     stopClaw?.();
     stopClaw = null;
     stopSpeaking();
+    document.documentElement.classList.toggle("play-lock", phase.name === "claw");
     const mounted: ClawMount | null = phase.name === "claw"
       ? mountClaw({
         consecutiveMisses: state.clawMisses,
