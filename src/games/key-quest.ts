@@ -63,7 +63,7 @@ type Summary = {
   perfect: boolean;
 };
 
-type Phase = { name: "loading" } | { name: "keyboard" } | { name: "map" } | Play | Summary;
+type Phase = { name: "loading" } | { name: "map" } | Play | Summary;
 
 export function keyQuestPage(opts: { nickname: string; onExit: () => void }): HTMLElement {
   const host = el("section", { class: "stack game" });
@@ -74,7 +74,8 @@ export function keyQuestPage(opts: { nickname: string; onExit: () => void }): HT
   let problem = "";
   let saveNote = "";
   let phase: Phase = { name: "loading" };
-  let keyboardOk = false;
+  let touchKeys = false;
+  let shiftOn = false;
   let flashId = 0;
   let stopped = false;
   let watcher: MutationObserver | null = null;
@@ -89,6 +90,7 @@ export function keyQuestPage(opts: { nickname: string; onExit: () => void }): HT
   }
 
   function draw(focus?: string): void {
+    document.documentElement.classList.toggle("play-lock", touchKeys && phase.name === "play");
     stage.replaceChildren(view());
     if (!focus) return;
     window.scrollTo(0, 0);
@@ -101,6 +103,7 @@ export function keyQuestPage(opts: { nickname: string; onExit: () => void }): HT
   function stop(): void {
     if (stopped) return;
     stopped = true;
+    document.documentElement.classList.remove("play-lock");
     window.clearTimeout(flashId);
     window.removeEventListener("keydown", onKey);
     watcher?.disconnect();
@@ -319,6 +322,26 @@ export function keyQuestPage(opts: { nickname: string; onExit: () => void }): HT
     return row;
   }
 
+  function shiftedChar(id: string): string {
+    if (id === "space") return " ";
+    if (!shiftOn) return id;
+    if (/^[a-z]$/.test(id)) return id.toUpperCase();
+    if (id === "1") return "!";
+    if (id === "/") return "?";
+    return id;
+  }
+
+  function tapCap(id: string): void {
+    if (id === "shift-left" || id === "shift-right") {
+      shiftOn = !shiftOn;
+      if (phase.name === "play") draw();
+      return;
+    }
+    const key = shiftedChar(id);
+    shiftOn = false;
+    onKey(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  }
+
   function keyboard(expected: string, oops: boolean, digits: boolean): HTMLElement {
     const target = expected ? keyTarget(expected) : null;
     const next = new Set<string>();
@@ -326,7 +349,12 @@ export function keyQuestPage(opts: { nickname: string; onExit: () => void }): HT
       next.add(target.capId);
       if (target.shiftCapId) next.add(target.shiftCapId);
     }
-    const board = el("div", { class: "kq-board", "aria-hidden": "true" });
+    const board = el("div", {
+      class: touchKeys ? "kq-board touch" : "kq-board",
+      "aria-hidden": touchKeys ? undefined : "true",
+      role: touchKeys ? "group" : undefined,
+      "aria-label": touchKeys ? "On-screen keys" : undefined,
+    });
     const rows = digits ? KEY_ROWS : KEY_ROWS.filter((row) => row.some((key) => !/^[0-9]$/.test(key.id)));
     for (const row of rows) {
       const line = el("div", { class: "kq-row" });
@@ -338,7 +366,20 @@ export function keyQuestPage(opts: { nickname: string; onExit: () => void }): HT
         if (key.id === "space") classes.push("space");
         if (next.has(key.id)) classes.push("next");
         if (oops && next.has(key.id)) classes.push("oops");
-        line.append(el("span", { class: classes.join(" "), "data-cap": key.id }, [key.label]));
+        const shown = shiftOn && /^[a-z]$/.test(key.label) ? key.label.toUpperCase() : key.label;
+        if (!touchKeys) {
+          line.append(el("span", { class: classes.join(" "), "data-cap": key.id }, [shown]));
+          continue;
+        }
+        const shiftCap = key.id === "shift-left" || key.id === "shift-right";
+        line.append(el("button", {
+          type: "button",
+          class: classes.join(" "),
+          "data-cap": key.id,
+          "aria-label": key.id === "space" ? "space" : shown,
+          "aria-pressed": shiftCap && shiftOn ? "true" : "false",
+          click: () => tapCap(key.id),
+        }, [shown]));
       }
       board.append(line);
     }
@@ -462,25 +503,6 @@ export function keyQuestPage(opts: { nickname: string; onExit: () => void }): HT
     ]);
   }
 
-  function keyboardGate(): HTMLElement {
-    return el("section", { class: "stack" }, [
-      gameBar({ title: "Key Quest", stars: state.stars, step: "Needs a keyboard" }),
-      el("h2", {}, ["This game needs a keyboard."]),
-      el("p", { class: "lede" }, [
-        "Touch typing uses the bumps on F and J. A touch screen cannot teach that part.",
-      ]),
-      el("p", {}, ["Plug in a keyboard, or use a computer, then come back to the quest map."]),
-      actionRow([
-        primaryButton("I have a keyboard", () => {
-          keyboardOk = true;
-          phase = { name: "map" };
-          draw("h1");
-        }),
-        backToPlayroom(exit),
-      ]),
-    ]);
-  }
-
   function view(): HTMLElement {
     if (phase.name === "loading") {
       return el("section", { class: "stack" }, [
@@ -488,7 +510,6 @@ export function keyQuestPage(opts: { nickname: string; onExit: () => void }): HT
         el("p", { class: "lede" }, ["Opening your game…"]),
       ]);
     }
-    if (phase.name === "keyboard") return keyboardGate();
     if (phase.name === "map") return mapView();
     if (phase.name === "summary") return summaryView(phase);
     return playView(phase);
@@ -509,7 +530,7 @@ export function keyQuestPage(opts: { nickname: string; onExit: () => void }): HT
   return host;
 
   function gateOrMap(): Phase {
-    if (!keyboardOk && needsKeyboard(readPointer())) return { name: "keyboard" };
+    touchKeys = needsKeyboard(readPointer());
     return { name: "map" };
   }
 }

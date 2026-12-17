@@ -134,7 +134,7 @@ export const games: Game[] = [
     url: "",
     origin: "",
     audience: "Keyboard skills",
-    note: "Needs a keyboard",
+    note: "On-screen keys",
     hue: 28,
     emoji: "⌨️",
     status: "ready",

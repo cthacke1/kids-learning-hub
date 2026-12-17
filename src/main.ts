@@ -1080,6 +1080,7 @@ function render(): void {
   stopSpeaking();
   const path = guardedPath();
   if (path !== pathNow()) history.replaceState(null, "", path);
+  document.documentElement.classList.toggle("in-game", path.startsWith("/play/"));
   document.title = titleFor(path);
   root?.replaceChildren(frame(pageFor(path)));
   window.scrollTo(0, 0);

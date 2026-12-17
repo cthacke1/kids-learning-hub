@@ -120,6 +120,7 @@ export function tenRacerPage(opts: { onExit: () => void; random?: () => number }
   const exit = () => {
     alive = false;
     stopLoop();
+    document.documentElement.classList.remove("play-lock");
     window.removeEventListener("keydown", onKey);
     window.removeEventListener("keyup", onKey);
     stopSpeaking();
@@ -141,6 +142,7 @@ export function tenRacerPage(opts: { onExit: () => void; random?: () => number }
   function draw(line?: string): void {
     stopSpeaking();
     host.classList.toggle("race-wide", phase.name === "race");
+    document.documentElement.classList.toggle("play-lock", phase.name === "race");
     stage.replaceChildren(view());
     if (!line) return;
     say(line);
@@ -510,6 +512,7 @@ export function tenRacerPage(opts: { onExit: () => void; random?: () => number }
     stopLoop();
     saidCue = "";
     host.classList.toggle("race-wide", true);
+    document.documentElement.classList.add("play-lock");
     const canvas = el("canvas", { class: "race-canvas", width: "640", height: "360" });
     const countEl = el("p", { class: "race-count", "data-race-countdown": "3" }, [
       el("span", { class: "race-count-num" }, ["3"]),
@@ -881,5 +884,6 @@ function padButton(pad: Pad, control: "left" | "right" | "boost", label: string,
   button.addEventListener("pointerdown", down);
   button.addEventListener("pointerup", up);
   button.addEventListener("pointercancel", up);
+  button.addEventListener("pointerleave", up);
   return button;
 }
