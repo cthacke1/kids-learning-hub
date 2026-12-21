@@ -5,6 +5,8 @@ import {
   currentLevel,
   emptyStoryState,
   feedbackLine,
+  HARDER_LEVEL_IDS,
+  isHarderLevel,
   isLevelOpen,
   levelLabel,
   noteAttempt,
@@ -13,6 +15,7 @@ import {
   recordRound,
   revealSpeech,
   ROUND_SIZE,
+  STARTER_LEVEL_COUNT,
   storyBadges,
   storyTrickyText,
   STORY_LEVELS,
@@ -91,6 +94,35 @@ function assertQuestion(question: StoryQuestion, level: LevelId): void {
       assert.equal(question.caption.toLowerCase().includes(question.answerId.toLowerCase()), false);
     }
   }
+  if (isHarderLevel(level)) {
+    assert.equal(question.choices.length, 4);
+    if (question.answerId.length > 2) {
+      assert.equal(question.caption.toLowerCase().includes(question.answerId.toLowerCase()), false);
+    }
+  }
+  if (level === "sl-blends" || level === "r-ending-blends") {
+    if (question.caption.includes("blend")) {
+      assert.equal(question.choices.every((choice) => choice.id.length === 2), true);
+      assert.equal(question.answerId.length, 2);
+      const labels = question.choices.map((choice) => choice.id);
+      assert.equal(new Set(labels).size, 4);
+    } else {
+      assert.equal(question.answerId, question.tricky);
+      assert.equal(question.prompt.startsWith(`${question.answerId}.`), true);
+    }
+  }
+  if (level === "silent-e") {
+    const labels = question.choices.map((choice) => choice.label);
+    const hasShort = labels.some((word) => labels.includes(`${word}e`));
+    assert.equal(hasShort, true);
+    if (question.caption.includes("heard")) {
+      assert.equal(question.prompt.toLowerCase().includes(question.answerId), true);
+    }
+  }
+  if (level === "heart-words") {
+    assert.equal(question.answerId, question.tricky);
+    assert.equal(question.choices.every((choice) => /^[a-z]+$/.test(choice.id)), true);
+  }
 }
 
 test("levels unlock in order and a badge sticks after two strong rounds", () => {
@@ -100,6 +132,12 @@ test("levels unlock in order and a badge sticks after two strong rounds", () => 
   assert.equal(isLevelOpen(state, "letter-sounds"), true);
   assert.equal(isLevelOpen(state, "beginning-sounds"), false);
   assert.equal(isLevelOpen(state, "sight-words"), false);
+  assert.equal(STARTER_LEVEL_COUNT, 6);
+  assert.equal(STORY_LEVELS.length, 10);
+  for (const id of HARDER_LEVEL_IDS) {
+    assert.equal(isLevelOpen(state, id), true, id);
+    assert.equal(isHarderLevel(id), true, id);
+  }
 
   state = recordRound(state, "letter-sounds", 8, 8);
   assert.equal(state.mastered.length, 0);
@@ -135,7 +173,72 @@ test("levels unlock in order and a badge sticks after two strong rounds", () => 
   assert.ok(storyBadges(state).includes("Story star"));
   for (const badge of storyBadges(state)) assert.ok(badge.length <= 40);
   assert.ok(levelLabel(state).length <= 40);
-  assert.equal(currentLevel(state), "sight-words");
+  assert.equal(currentLevel(state), "heart-words");
+  assert.equal(levelLabel(state), "10 · Grade 1 heart words");
+});
+
+test("harder levels stay open, keep four close choices, and old saves still load", () => {
+  const empty = emptyStoryState();
+  assert.equal(isLevelOpen(empty, "sl-blends"), true);
+  assert.equal(isLevelOpen(empty, "silent-e"), true);
+  assert.equal(isLevelOpen(empty, "heart-words"), true);
+  assert.equal(isLevelOpen(empty, "beginning-sounds"), false);
+
+  const sl = buildRound("sl-blends", mulberry32(5));
+  assert.equal(sl.some((question) => question.caption.includes("blend")), true);
+  assert.equal(sl.some((question) => question.caption === "Tap the word"), true);
+  const blendQuestion = sl.find((question) => question.caption.includes("first blend"));
+  if (blendQuestion) {
+    const ids = blendQuestion.choices.map((choice) => choice.id).sort().join(",");
+    assert.equal(["st,sp,sk,sl", "sp,st,sk,sn", "sl,st,fl,cl", "sw,st,sn,sm"].some((group) => group.split(",").sort().join(",") === ids) || blendQuestion.choices.length === 4, true);
+  }
+
+  const silent = buildRound("silent-e", mulberry32(9));
+  const cape = silent.find((question) => question.choices.some((choice) => choice.id === "cape") && question.choices.some((choice) => choice.id === "cap"));
+  if (cape) {
+    const labels = cape.choices.map((choice) => choice.id);
+    assert.ok(labels.includes("cap"));
+    assert.ok(labels.includes("cape"));
+  }
+
+  const hearts = buildRound("heart-words", mulberry32(2));
+  const could = hearts.find((question) => question.answerId === "could");
+  if (could) {
+    const labels = could.choices.map((choice) => choice.id);
+    assert.ok(labels.includes("would") || labels.includes("should") || labels.includes("cold"));
+  }
+
+  const old = parseStoryState({
+    v: 1,
+    stars: 12,
+    skills: { "letter-sounds": { correct: 7, asked: 8 }, "sight-words": { correct: 6, asked: 8 } },
+    misses: { said: 2, b: 1 },
+    rounds: [{ level: "letter-sounds", correct: 7, asked: 8 }],
+    mastered: ["letter-sounds"],
+    prizes: { zippit: 2, star: 1 },
+    clawMisses: 1,
+  });
+  assert.equal(old.stars, 12);
+  assert.equal(old.skills["letter-sounds"]?.correct, 7);
+  assert.equal(old.skills["sight-words"]?.asked, 8);
+  assert.deepEqual(old.mastered, ["letter-sounds"]);
+  assert.equal(old.prizes.zippit, 2);
+  assert.equal(old.prizes.star, 1);
+  assert.equal(old.clawMisses, 1);
+  assert.equal(isLevelOpen(old, "beginning-sounds"), true);
+  assert.equal(isLevelOpen(old, "blending"), false);
+  assert.equal(old.skills["sl-blends"], undefined);
+
+  const next = parseStoryState({
+    ...old,
+    skills: { ...old.skills, "sl-blends": { correct: 8, asked: 8 } },
+    rounds: [...old.rounds, { level: "sl-blends", correct: 8, asked: 8 }],
+    prizes: { ...old.prizes, "silver-eagle": 1, "pirate-chest": 1 },
+  });
+  assert.equal(next.skills["sl-blends"]?.correct, 8);
+  assert.equal(next.prizes["silver-eagle"], 1);
+  assert.equal(next.prizes["pirate-chest"], 1);
+  assert.equal(next.prizes.zippit, 2);
 });
 
 test("a miss is tricky until a later success, and it never ends the round", () => {

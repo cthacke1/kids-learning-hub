@@ -47,6 +47,11 @@ test("a miss highlights the answer, and two strong rounds earn the letter badge"
     assert.equal(page.querySelector("input, textarea"), null);
     const locked = [...page.querySelectorAll("button")].find((button) => button.textContent?.includes("Beginning sounds"));
     assert.equal((locked as HTMLButtonElement | undefined)?.disabled, true);
+    const harder = [...page.querySelectorAll("button")].find((button) => button.textContent?.includes("S and L blends"));
+    assert.equal((harder as HTMLButtonElement | undefined)?.disabled, false);
+    assert.match(page.textContent ?? "", /Harder levels/);
+    assert.match(page.textContent ?? "", /Silent-e words/);
+    assert.match(page.textContent ?? "", /Grade 1 heart words/);
 
     click(page, "Play");
     playRound(page, round, true);

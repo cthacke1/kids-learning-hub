@@ -1,15 +1,23 @@
 import { isPrizeId, prizeById } from "./claw-prizes";
 import {
   beginningWords,
+  blendNeighbors,
   cvcWords,
   digraphWords,
   familyWords,
+  heartWords,
   letterSounds,
+  rEndBlendWords,
   sightWords,
+  silentEPairs,
+  slBlendWords,
+  type BlendWord,
   type DigraphWord,
   type FamilyWord,
+  type HeartWord,
   type LetterSound,
   type PictureWord,
+  type SilentEPair,
   type WordFamily,
 } from "./story-content";
 
@@ -24,9 +32,18 @@ export const STORY_LEVELS = [
   { id: "word-families", title: "Rhymes", badge: "Rhyme finder", emoji: "🎵", blurb: "Hear a word. Tap the one that rhymes." },
   { id: "digraphs", title: "Sh, ch, th", badge: "Digraph star", emoji: "🐚", blurb: "Hear a word. Tap sh, ch, or th." },
   { id: "sight-words", title: "Sight words", badge: "Sight reader", emoji: "👀", blurb: "Hear a word. Tap the word." },
+  { id: "sl-blends", title: "S and L blends", badge: "Blend builder", emoji: "🛑", blurb: "Hear a word. Tap the blend or the word." },
+  { id: "r-ending-blends", title: "R and ending blends", badge: "Ending blend star", emoji: "🐸", blurb: "Hear a word. Tap the blend or the word." },
+  { id: "silent-e", title: "Silent-e words", badge: "Silent-e star", emoji: "🪁", blurb: "Hear a word. Tap the silent-e word." },
+  { id: "heart-words", title: "Grade 1 heart words", badge: "Heart word reader", emoji: "💛", blurb: "Hear a heart word. Tap the word." },
 ] as const;
 
 export type LevelId = (typeof STORY_LEVELS)[number]["id"];
+
+/** Levels 1–6 stay in order. The Grade 1 levels after that are open from the start. */
+export const STARTER_LEVEL_COUNT = 6;
+
+export const HARDER_LEVEL_IDS: LevelId[] = STORY_LEVELS.slice(STARTER_LEVEL_COUNT).map((level) => level.id);
 
 export type StoryChoice = {
   id: string;
@@ -201,15 +218,20 @@ export function recordRound(state: StoryState, level: LevelId, correct: number, 
   return { ...state, rounds, mastered };
 }
 
+export function isHarderLevel(level: LevelId): boolean {
+  return HARDER_LEVEL_IDS.includes(level);
+}
+
 export function isLevelOpen(state: StoryState, level: LevelId): boolean {
   const index = STORY_LEVELS.findIndex((item) => item.id === level);
-  if (index <= 0) return index === 0;
+  if (index < 0) return false;
+  if (index === 0 || index >= STARTER_LEVEL_COUNT) return true;
   return STORY_LEVELS.slice(0, index).every((item) => state.mastered.includes(item.id));
 }
 
 export function currentLevel(state: StoryState): LevelId {
   const next = STORY_LEVELS.find((level) => !state.mastered.includes(level.id));
-  return next?.id ?? "sight-words";
+  return next?.id ?? STORY_LEVELS[STORY_LEVELS.length - 1].id;
 }
 
 export function levelLabel(state: StoryState): string {
@@ -466,11 +488,114 @@ function buildSight(random: () => number): StoryQuestion[] {
   });
 }
 
+function wordChoice(word: string): StoryChoice {
+  return { id: word, label: word, say: word };
+}
+
+function fourChoices(answer: string, near: string[], random: () => number): StoryChoice[] {
+  const picked = [answer];
+  for (const item of shuffle(near, random)) {
+    if (picked.includes(item)) continue;
+    picked.push(item);
+    if (picked.length === 4) break;
+  }
+  if (picked.length < 4) throw new Error(`Need four choices for ${answer}`);
+  return shuffle(picked, random).map(wordChoice);
+}
+
+function blendChoices(blend: string, random: () => number): StoryChoice[] {
+  const near = blendNeighbors[blend];
+  if (!near || near.length < 3) throw new Error(`Need close blends for ${blend}`);
+  return fourChoices(blend, near, random);
+}
+
+function buildBlendLevel(level: "sl-blends" | "r-ending-blends", words: BlendWord[], random: () => number): StoryQuestion[] {
+  return take(words, ROUND_SIZE, random).map((item, index) => {
+    const tapBlend = index % 2 === 0;
+    if (tapBlend) {
+      const place = item.where === "start" ? "beginning" : "end";
+      return {
+        id: `${level}-blend-${item.id}`,
+        level,
+        prompt: `${item.word}. Tap the blend at the ${place}.`,
+        caption: item.where === "start" ? "Tap the first blend" : "Tap the last blend",
+        emoji: item.emoji,
+        choices: blendChoices(item.blend, random),
+        answerId: item.blend,
+        tricky: item.blend,
+      };
+    }
+    return {
+      id: `${level}-word-${item.id}`,
+      level,
+      prompt: `${item.word}. Tap the word.`,
+      caption: "Tap the word",
+      emoji: item.emoji,
+      choices: fourChoices(item.word, item.near, random),
+      answerId: item.word,
+      tricky: item.word,
+    };
+  });
+}
+
+function silentChoices(pair: SilentEPair, answer: string, random: () => number): StoryChoice[] {
+  const near = answer === pair.long.word ? pair.near : [pair.long.word, ...pair.near.filter((item) => item !== pair.short.word)];
+  return fourChoices(answer, near, random);
+}
+
+function buildSilentE(random: () => number): StoryQuestion[] {
+  return take(silentEPairs, ROUND_SIZE, random).map((pair, index) => {
+    if (index % 2 === 0) {
+      return {
+        id: `silent-long-${pair.id}`,
+        level: "silent-e" as const,
+        prompt: `${pair.long.word}. Tap the word with the silent e.`,
+        caption: "Tap the silent-e word",
+        emoji: pair.long.emoji,
+        choices: silentChoices(pair, pair.long.word, random),
+        answerId: pair.long.word,
+        tricky: pair.long.word,
+      };
+    }
+    const hearLong = index % 4 === 1;
+    const answer = hearLong ? pair.long : pair.short;
+    return {
+      id: `silent-sentence-${pair.id}`,
+      level: "silent-e" as const,
+      prompt: `${pair.sentence} Tap the word you heard.`,
+      caption: "Choose the word you heard",
+      emoji: answer.emoji,
+      choices: silentChoices(pair, answer.word, random),
+      answerId: answer.word,
+      tricky: answer.word,
+    };
+  });
+}
+
+function buildHeart(random: () => number): StoryQuestion[] {
+  return take(heartWords, ROUND_SIZE, random).map((item: HeartWord, index) => {
+    const sentence = index % 2 === 1;
+    return {
+      id: `heart-${item.word}`,
+      level: "heart-words" as const,
+      prompt: sentence ? `${item.sentence} Tap the heart word.` : `Find the word. ${item.word}.`,
+      caption: sentence ? "Tap the heart word" : "Tap the word",
+      choices: fourChoices(item.word, item.near, random),
+      answerId: item.word,
+      tricky: item.word,
+    };
+  });
+}
+
 export function buildRound(level: LevelId, random: () => number = Math.random): StoryQuestion[] {
   if (level === "letter-sounds") return buildLetters(random);
   if (level === "beginning-sounds") return buildBeginning(random);
   if (level === "blending") return buildBlending(random);
   if (level === "word-families") return buildRhymes(random);
   if (level === "digraphs") return buildDigraphs(random);
-  return buildSight(random);
+  if (level === "sight-words") return buildSight(random);
+  if (level === "sl-blends") return buildBlendLevel(level, slBlendWords, random);
+  if (level === "r-ending-blends") return buildBlendLevel(level, rEndBlendWords, random);
+  if (level === "silent-e") return buildSilentE(random);
+  return buildHeart(random);
 }

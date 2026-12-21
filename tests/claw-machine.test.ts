@@ -25,7 +25,7 @@ import {
   secondsRemaining,
   GRAB_REACH,
 } from "../src/games/claw-logic";
-import { PRIZES, prizeById } from "../src/games/claw-prizes";
+import { PRIZES, prizeArt, prizeById, prizeGlows } from "../src/games/claw-prizes";
 import {
   buildRound,
   emptyStoryState,
@@ -61,6 +61,79 @@ test("the prize list is original, and a few of them are shiny", () => {
   const blob = PRIZES.map((prize) => `${prize.id} ${prize.name} ${prize.blurb}`).join(" ").toLowerCase();
   assert.equal(/pokémon|pokemon|pikachu|charizard|eevee|hurricane|carolina|canes/.test(blob), false);
   assert.equal(new Set(PRIZES.map((prize) => prize.id)).size, PRIZES.length);
+});
+
+test("treasure prizes stay rare, glow when special, and old prize ids still save", () => {
+  const treasure = ["pirate-chest", "golden-chest", "silver-eagle", "ruby", "emerald", "sapphire", "diamond", "amethyst", "gold-bar", "royal-crown", "crystal-star"];
+  for (const id of treasure) {
+    const prize = prizeById(id);
+    assert.ok(prize, id);
+    assert.equal(prize?.kind, "treasure");
+    assert.ok((prize?.weight ?? 99) <= 3, id);
+  }
+  assert.equal(prizeById("pirate-chest")?.rarity, "rare");
+  assert.equal(prizeById("golden-chest")?.rarity, "shiny");
+  assert.equal(prizeById("silver-eagle")?.rarity, "shiny");
+  assert.equal(prizeById("silver-eagle")?.name, "American Silver Eagle coin");
+  assert.equal(prizeGlows(prizeById("pirate-chest")!), true);
+  assert.equal(prizeGlows(prizeById("golden-chest")!), true);
+  assert.equal(prizeGlows(prizeById("silver-eagle")!), true);
+  assert.equal(prizeGlows(prizeById("zippit")!), false);
+
+  const commonWeight = PRIZES.filter((prize) => prize.rarity === "common").reduce((sum, prize) => sum + prize.weight, 0);
+  const rareTreasureWeight = PRIZES.filter((prize) => prize.id === "pirate-chest" || prize.id === "golden-chest" || prize.id === "silver-eagle")
+    .reduce((sum, prize) => sum + prize.weight, 0);
+  assert.ok(rareTreasureWeight < commonWeight / 8);
+
+  const random = mulberry32(21);
+  let commonHits = 0;
+  let rareHits = 0;
+  for (let i = 0; i < 400; i += 1) {
+    for (const placed of placePrizes(random)) {
+      const prize = prizeById(placed.id);
+      if (prize?.rarity === "common") commonHits += 1;
+      if (placed.id === "pirate-chest" || placed.id === "golden-chest" || placed.id === "silver-eagle") rareHits += 1;
+    }
+  }
+  assert.ok(commonHits > rareHits * 4);
+  assert.ok(rareHits > 0);
+
+  const saved = parseStoryState({
+    v: 1,
+    stars: 3,
+    prizes: { zippit: 2, star: 1, "silver-eagle": 1, "golden-chest": 1, "not-a-prize": 4 },
+    clawMisses: 0,
+  });
+  assert.equal(saved.prizes.zippit, 2);
+  assert.equal(saved.prizes.star, 1);
+  assert.equal(saved.prizes["silver-eagle"], 1);
+  assert.equal(saved.prizes["golden-chest"], 1);
+  assert.equal(saved.prizes["not-a-prize"], undefined);
+  assert.match(storyPrizeText(saved), /Zippit/);
+  assert.match(storyPrizeText(saved), /American Silver Eagle coin/);
+  assert.match(storyPrizeText(saved), /Golden treasure chest/);
+
+  const win = new Window({ url: "http://localhost/" });
+  const previous = {
+    document: globalThis.document,
+    Node: globalThis.Node,
+  };
+  globalThis.document = win.document as unknown as Document;
+  globalThis.Node = win.Node as unknown as typeof Node;
+  try {
+    for (const id of treasure) {
+      const art = prizeArt(id);
+      assert.equal(art.tagName.toLowerCase(), "svg");
+      assert.ok(art.childNodes.length > 0, id);
+      if (id === "pirate-chest" || id === "golden-chest" || id === "silver-eagle") {
+        assert.match(art.getAttribute("class") ?? "", /\bshiny\b/);
+      }
+    }
+  } finally {
+    globalThis.document = previous.document;
+    globalThis.Node = previous.Node;
+    void win.happyDOM.close();
+  }
 });
 
 test("the claw timer is 20 seconds and then it is time to drop", () => {

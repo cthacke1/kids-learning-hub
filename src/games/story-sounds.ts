@@ -6,12 +6,14 @@ import {
   buildRound,
   currentLevel,
   feedbackLine,
+  isHarderLevel,
   isLevelOpen,
   levelLabel,
   noteAttempt,
   parseStoryState,
   recordRound,
   revealSpeech,
+  STARTER_LEVEL_COUNT,
   storyBadges,
   STORY_LEVELS,
   type LevelId,
@@ -218,16 +220,20 @@ export function storySoundsPage(opts: {
           ? el("p", { class: "quiet" }, [`${totalPrizes(state)} ${totalPrizes(state) === 1 ? "prize" : "prizes"} on your shelf`])
           : null,
       ]),
-      el("div", { class: "story-levels" }, STORY_LEVELS.map(levelButton)),
+      el("div", { class: "story-levels" }, STORY_LEVELS.slice(0, STARTER_LEVEL_COUNT).map(levelButton)),
+      el("h2", { class: "story-harder-title" }, ["Harder levels"]),
+      el("p", { class: "quiet" }, ["Open now if the first levels feel easy."]),
+      el("div", { class: "story-levels harder" }, STORY_LEVELS.slice(STARTER_LEVEL_COUNT).map(levelButton)),
       el("p", { class: "quiet save-note" }, [saveNote]),
     ]);
   }
 
   function levelButton(level: (typeof STORY_LEVELS)[number]): HTMLButtonElement {
     const open = isLevelOpen(state, level.id);
+    const harder = isHarderLevel(level.id);
     return el("button", {
       type: "button",
-      class: open ? "story-level" : "story-level locked",
+      class: open ? (harder ? "story-level harder" : "story-level") : "story-level locked",
       disabled: !open,
       "aria-label": open ? level.title : `${level.title}, not open yet`,
       click: open ? () => startRound(level.id) : undefined,
@@ -254,8 +260,13 @@ export function storySoundsPage(opts: {
         dots(part.index, round.length),
         spokenLine(question.prompt),
         speakButton("Hear it again", question.prompt, { className: "primary story-hear", rate: 0.86 }),
-        el("div", { class: "story-choices", role: "group", "aria-label": question.caption }, question.choices.map((choice) => {
+        el("div", {
+          class: question.choices.length >= 4 ? "story-choices four" : "story-choices",
+          role: "group",
+          "aria-label": question.caption,
+        }, question.choices.map((choice) => {
           const right = part.revealed && choice.id === question.answerId;
+          const wordy = !choice.emoji && choice.label.length > 2;
           return el("button", {
             type: "button",
             class: right ? "story-choice right" : "story-choice",
@@ -265,7 +276,7 @@ export function storySoundsPage(opts: {
             click: () => onPick(choice.id),
           }, [
             choice.emoji ? el("span", { class: "pic", "aria-hidden": "true" }, [choice.emoji]) : null,
-            el("span", { class: choice.emoji ? "mini" : "face-letter" }, [choice.label]),
+            el("span", { class: choice.emoji ? "mini" : wordy ? "face-word" : "face-letter" }, [choice.label]),
           ]);
         })),
         feedbackBox(part.revealed ? { tone: part.correct ? "good" : "try", text: feedbackLine(question, part.correct) } : null),
