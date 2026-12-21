@@ -44,6 +44,35 @@ export type DigraphWord = {
   where: "start" | "end";
 };
 
+export type BlendGroup = "sl" | "r-end";
+
+export type BlendWord = {
+  id: string;
+  word: string;
+  emoji: string;
+  blend: string;
+  where: "start" | "end";
+  group: BlendGroup;
+  /** Close blend words used as tap-the-word distractors. */
+  near: string[];
+};
+
+export type SilentEPair = {
+  id: string;
+  short: PictureWord;
+  long: PictureWord;
+  vowel: "a" | "i" | "o" | "u";
+  /** Close silent-e and short-vowel words for the four choices. */
+  near: string[];
+  sentence: string;
+};
+
+export type HeartWord = {
+  word: string;
+  near: string[];
+  sentence: string;
+};
+
 export const letterSounds: LetterSound[] = [
   { letter: "a", sound: "ah", like: "apple" },
   { letter: "b", sound: "buh", like: "bear" },
@@ -207,3 +236,219 @@ export const sightWords: string[] = [
   "too", "under", "want", "was", "well", "went", "what", "white", "who", "will",
   "with", "yes",
 ];
+
+/** Grade 1 s-blends, l-blends, and ending s-blends. */
+export const slBlendWords: BlendWord[] = [
+  { id: "stop", word: "stop", emoji: "🛑", blend: "st", where: "start", group: "sl", near: ["spot", "step", "shop"] },
+  { id: "spin", word: "spin", emoji: "🌀", blend: "sp", where: "start", group: "sl", near: ["spot", "snap", "skip"] },
+  { id: "sled", word: "sled", emoji: "🛷", blend: "sl", where: "start", group: "sl", near: ["slip", "slide", "slim"] },
+  { id: "swim", word: "swim", emoji: "🏊", blend: "sw", where: "start", group: "sl", near: ["swing", "slim", "stem"] },
+  { id: "skip", word: "skip", emoji: "🦘", blend: "sk", where: "start", group: "sl", near: ["skin", "slip", "snip"] },
+  { id: "snap", word: "snap", emoji: "🫰", blend: "sn", where: "start", group: "sl", near: ["snack", "spin", "slap"] },
+  { id: "smell", word: "smell", emoji: "👃", blend: "sm", where: "start", group: "sl", near: ["smile", "small", "spell"] },
+  { id: "star", word: "star", emoji: "⭐", blend: "st", where: "start", group: "sl", near: ["scar", "stir", "stop"] },
+  { id: "spot", word: "spot", emoji: "🔴", blend: "sp", where: "start", group: "sl", near: ["stop", "slot", "spat"] },
+  { id: "snack", word: "snack", emoji: "🍿", blend: "sn", where: "start", group: "sl", near: ["snap", "stack", "slack"] },
+  { id: "smile", word: "smile", emoji: "😊", blend: "sm", where: "start", group: "sl", near: ["smell", "slide", "small"] },
+  { id: "snail", word: "snail", emoji: "🐌", blend: "sn", where: "start", group: "sl", near: ["snack", "trail", "small"] },
+  { id: "clap", word: "clap", emoji: "👏", blend: "cl", where: "start", group: "sl", near: ["clip", "club", "slap"] },
+  { id: "flag", word: "flag", emoji: "🚩", blend: "fl", where: "start", group: "sl", near: ["flat", "flop", "glad"] },
+  { id: "glad", word: "glad", emoji: "😄", blend: "gl", where: "start", group: "sl", near: ["flag", "glass", "clap"] },
+  { id: "plum", word: "plum", emoji: "🍑", blend: "pl", where: "start", group: "sl", near: ["plus", "plug", "glum"] },
+  { id: "block", word: "block", emoji: "🧱", blend: "bl", where: "start", group: "sl", near: ["clock", "flock", "black"] },
+  { id: "clock", word: "clock", emoji: "🕐", blend: "cl", where: "start", group: "sl", near: ["block", "flock", "click"] },
+  { id: "flip", word: "flip", emoji: "🤸", blend: "fl", where: "start", group: "sl", near: ["clip", "slip", "flop"] },
+  { id: "slip", word: "slip", emoji: "🧊", blend: "sl", where: "start", group: "sl", near: ["flip", "clip", "skip"] },
+  { id: "plan", word: "plan", emoji: "📝", blend: "pl", where: "start", group: "sl", near: ["clan", "plant", "plus"] },
+  { id: "glue", word: "glue", emoji: "🧴", blend: "gl", where: "start", group: "sl", near: ["blue", "clue", "glow"] },
+  { id: "cast", word: "cast", emoji: "🎣", blend: "st", where: "end", group: "sl", near: ["fast", "last", "cost"] },
+  { id: "fast", word: "fast", emoji: "💨", blend: "st", where: "end", group: "sl", near: ["cast", "last", "fist"] },
+  { id: "desk", word: "desk", emoji: "🗄️", blend: "sk", where: "end", group: "sl", near: ["disk", "dusk", "mask"] },
+  { id: "nest", word: "nest", emoji: "🪺", blend: "st", where: "end", group: "sl", near: ["best", "rest", "west"] },
+  { id: "mask", word: "mask", emoji: "😷", blend: "sk", where: "end", group: "sl", near: ["desk", "task", "dusk"] },
+  { id: "list", word: "list", emoji: "📋", blend: "st", where: "end", group: "sl", near: ["last", "lost", "fist"] },
+];
+
+/** Grade 1 r-blends and ending blends such as nd, mp, nk, and nt. */
+export const rEndBlendWords: BlendWord[] = [
+  { id: "frog", word: "frog", emoji: "🐸", blend: "fr", where: "start", group: "r-end", near: ["from", "fog", "trim"] },
+  { id: "trip", word: "trip", emoji: "🧳", blend: "tr", where: "start", group: "r-end", near: ["trap", "drip", "grip"] },
+  { id: "crab", word: "crab", emoji: "🦀", blend: "cr", where: "start", group: "r-end", near: ["crib", "grab", "drab"] },
+  { id: "drum", word: "drum", emoji: "🥁", blend: "dr", where: "start", group: "r-end", near: ["drop", "tram", "grim"] },
+  { id: "grin", word: "grin", emoji: "😁", blend: "gr", where: "start", group: "r-end", near: ["grip", "trim", "brim"] },
+  { id: "brick", word: "brick", emoji: "🧱", blend: "br", where: "start", group: "r-end", near: ["trick", "crick", "prick"] },
+  { id: "train", word: "train", emoji: "🚂", blend: "tr", where: "start", group: "r-end", near: ["trail", "drain", "brain"] },
+  { id: "grass", word: "grass", emoji: "🌱", blend: "gr", where: "start", group: "r-end", near: ["glass", "brass", "dress"] },
+  { id: "dress", word: "dress", emoji: "👗", blend: "dr", where: "start", group: "r-end", near: ["press", "grass", "tress"] },
+  { id: "truck", word: "truck", emoji: "🚚", blend: "tr", where: "start", group: "r-end", near: ["track", "trick", "trunk"] },
+  { id: "band", word: "band", emoji: "🎸", blend: "nd", where: "end", group: "r-end", near: ["hand", "sand", "bend"] },
+  { id: "jump", word: "jump", emoji: "🦘", blend: "mp", where: "end", group: "r-end", near: ["bump", "lamp", "dump"] },
+  { id: "lamp", word: "lamp", emoji: "💡", blend: "mp", where: "end", group: "r-end", near: ["camp", "lump", "limp"] },
+  { id: "pink", word: "pink", emoji: "💗", blend: "nk", where: "end", group: "r-end", near: ["sink", "bank", "rink"] },
+  { id: "tent", word: "tent", emoji: "⛺", blend: "nt", where: "end", group: "r-end", near: ["bent", "hunt", "tint"] },
+  { id: "hand", word: "hand", emoji: "✋", blend: "nd", where: "end", group: "r-end", near: ["band", "sand", "land"] },
+  { id: "sand", word: "sand", emoji: "🏖️", blend: "nd", where: "end", group: "r-end", near: ["hand", "band", "send"] },
+  { id: "camp", word: "camp", emoji: "🏕️", blend: "mp", where: "end", group: "r-end", near: ["lamp", "bump", "damp"] },
+  { id: "sink", word: "sink", emoji: "🚰", blend: "nk", where: "end", group: "r-end", near: ["pink", "bank", "wink"] },
+  { id: "bank", word: "bank", emoji: "🏦", blend: "nk", where: "end", group: "r-end", near: ["pink", "sink", "tank"] },
+  { id: "hunt", word: "hunt", emoji: "🏹", blend: "nt", where: "end", group: "r-end", near: ["tent", "punt", "hint"] },
+  { id: "gift", word: "gift", emoji: "🎁", blend: "ft", where: "end", group: "r-end", near: ["lift", "left", "soft"] },
+  { id: "belt", word: "belt", emoji: "👔", blend: "lt", where: "end", group: "r-end", near: ["melt", "felt", "bolt"] },
+  { id: "plant", word: "plant", emoji: "🪴", blend: "nt", where: "end", group: "r-end", near: ["print", "slant", "grant"] },
+];
+
+/** Short-vowel words paired with the silent-e long-vowel form. */
+export const silentEPairs: SilentEPair[] = [
+  {
+    id: "cape",
+    short: { id: "cap", word: "cap", emoji: "🧢" },
+    long: { id: "cape", word: "cape", emoji: "🦸" },
+    vowel: "a",
+    near: ["cap", "cane", "tape"],
+    sentence: "The pup wore a cape.",
+  },
+  {
+    id: "kite",
+    short: { id: "kit", word: "kit", emoji: "🧰" },
+    long: { id: "kite", word: "kite", emoji: "🪁" },
+    vowel: "i",
+    near: ["kit", "bite", "pine"],
+    sentence: "The kite is up high.",
+  },
+  {
+    id: "hope",
+    short: { id: "hop", word: "hop", emoji: "🐰" },
+    long: { id: "hope", word: "hope", emoji: "🤞" },
+    vowel: "o",
+    near: ["hop", "rope", "note"],
+    sentence: "I hope we can hop.",
+  },
+  {
+    id: "cube",
+    short: { id: "cub", word: "cub", emoji: "🐻" },
+    long: { id: "cube", word: "cube", emoji: "🧊" },
+    vowel: "u",
+    near: ["cub", "tube", "cute"],
+    sentence: "The ice cube is cold.",
+  },
+  {
+    id: "tape",
+    short: { id: "tap", word: "tap", emoji: "🚰" },
+    long: { id: "tape", word: "tape", emoji: "📼" },
+    vowel: "a",
+    near: ["tap", "cape", "cane"],
+    sentence: "Use tape on the box.",
+  },
+  {
+    id: "bite",
+    short: { id: "bit", word: "bit", emoji: "🍪" },
+    long: { id: "bite", word: "bite", emoji: "😬" },
+    vowel: "i",
+    near: ["bit", "kite", "pine"],
+    sentence: "Take a bite of the bun.",
+  },
+  {
+    id: "note",
+    short: { id: "not", word: "not", emoji: "🚫" },
+    long: { id: "note", word: "note", emoji: "📝" },
+    vowel: "o",
+    near: ["not", "hope", "rope"],
+    sentence: "Write a note to a pal.",
+  },
+  {
+    id: "tube",
+    short: { id: "tub", word: "tub", emoji: "🛁" },
+    long: { id: "tube", word: "tube", emoji: "🧪" },
+    vowel: "u",
+    near: ["tub", "cube", "cute"],
+    sentence: "The tube is on the tub.",
+  },
+  {
+    id: "cane",
+    short: { id: "can", word: "can", emoji: "🥫" },
+    long: { id: "cane", word: "cane", emoji: "🦯" },
+    vowel: "a",
+    near: ["can", "cape", "tape"],
+    sentence: "The candy cane is sweet.",
+  },
+  {
+    id: "pine",
+    short: { id: "pin", word: "pin", emoji: "📌" },
+    long: { id: "pine", word: "pine", emoji: "🌲" },
+    vowel: "i",
+    near: ["pin", "kite", "bite"],
+    sentence: "The pine tree is tall.",
+  },
+  {
+    id: "ride",
+    short: { id: "rid", word: "rid", emoji: "🧹" },
+    long: { id: "ride", word: "ride", emoji: "🚲" },
+    vowel: "i",
+    near: ["rid", "hide", "kite"],
+    sentence: "We ride to the park.",
+  },
+  {
+    id: "rode",
+    short: { id: "rod", word: "rod", emoji: "🎣" },
+    long: { id: "rode", word: "rode", emoji: "🐴" },
+    vowel: "o",
+    near: ["rod", "rope", "hope"],
+    sentence: "We rode the pony.",
+  },
+];
+
+/**
+ * Grade 1 Dolch and heart words. Each line has close look-alike choices
+ * and a short sentence a first grader can hear.
+ */
+export const heartWords: HeartWord[] = [
+  { word: "could", near: ["would", "should", "cold"], sentence: "I could hop to the rug." },
+  { word: "would", near: ["could", "should", "wood"], sentence: "I would like a snack." },
+  { word: "should", near: ["could", "would", "shout"], sentence: "You should wash your hands." },
+  { word: "every", near: ["very", "even", "ever"], sentence: "I play every day." },
+  { word: "after", near: ["again", "asked", "alter"], sentence: "Wash up after play." },
+  { word: "again", near: ["after", "against", "ago"], sentence: "Read the book again." },
+  { word: "walk", near: ["talk", "wall", "wake"], sentence: "We walk to the park." },
+  { word: "think", near: ["thank", "thin", "thing"], sentence: "I think this is fun." },
+  { word: "thank", near: ["think", "than", "tank"], sentence: "Thank you for helping." },
+  { word: "round", near: ["found", "sound", "around"], sentence: "The ball is round." },
+  { word: "from", near: ["form", "frog", "for"], sentence: "A card from a friend." },
+  { word: "were", near: ["where", "when", "went"], sentence: "We were happy." },
+  { word: "their", near: ["there", "they", "them"], sentence: "Their dog is little." },
+  { word: "because", near: ["become", "before", "began"], sentence: "I smiled because it was fun." },
+  { word: "before", near: ["because", "began", "behind"], sentence: "Wash before lunch." },
+  { word: "where", near: ["were", "when", "there"], sentence: "Where is the cat?" },
+  { word: "when", near: ["then", "went", "where"], sentence: "When can we play?" },
+  { word: "once", near: ["one", "only", "ounce"], sentence: "Once I found a shell." },
+  { word: "know", near: ["now", "knew", "no"], sentence: "I know this song." },
+  { word: "does", near: ["goes", "done", "dose"], sentence: "Does the dog sit?" },
+];
+
+/** Close blends a child might mix up with the target blend. */
+export const blendNeighbors: Record<string, string[]> = {
+  st: ["sp", "sk", "sl"],
+  sp: ["st", "sk", "sn"],
+  sl: ["st", "fl", "cl"],
+  sw: ["st", "sn", "sm"],
+  sk: ["st", "sp", "sn"],
+  sn: ["sm", "sp", "st"],
+  sm: ["sn", "sp", "sl"],
+  bl: ["cl", "fl", "pl"],
+  cl: ["bl", "fl", "pl"],
+  fl: ["cl", "bl", "gl"],
+  gl: ["cl", "fl", "bl"],
+  pl: ["bl", "cl", "fl"],
+  tr: ["dr", "cr", "fr"],
+  dr: ["tr", "cr", "br"],
+  cr: ["tr", "fr", "gr"],
+  fr: ["tr", "cr", "gr"],
+  gr: ["cr", "fr", "br"],
+  br: ["cr", "dr", "gr"],
+  pr: ["tr", "br", "cr"],
+  nd: ["nt", "nk", "mp"],
+  mp: ["nd", "nt", "nk"],
+  nk: ["nd", "nt", "mp"],
+  nt: ["nd", "nk", "mp"],
+  ft: ["lt", "st", "nt"],
+  lt: ["ft", "nt", "st"],
+};

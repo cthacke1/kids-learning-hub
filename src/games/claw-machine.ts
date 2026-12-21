@@ -1,4 +1,4 @@
-import { prizeArt, prizeById, rarityLabel } from "./claw-prizes";
+import { prizeArt, prizeById, prizeGlows, rarityLabel } from "./claw-prizes";
 import {
   CABINET,
   CLAW_START,
@@ -76,7 +76,12 @@ export function mountClaw(opts: {
   const crossbar = el("div", { class: "claw-crossbar", "aria-hidden": "true" });
   const pile = el("div", { class: "claw-pile" });
   prizes.forEach((prize) => {
-    const chip = el("div", { class: "prize-chip", "data-prize": prize.id });
+    const def = prizeById(prize.id);
+    const glow = def ? prizeGlows(def) : false;
+    const chip = el("div", {
+      class: glow ? "prize-chip glow" : "prize-chip",
+      "data-prize": prize.id,
+    });
     placeChip(chip, prize);
     chip.append(prizeArt(prize.id));
     pile.append(chip);
@@ -444,13 +449,14 @@ export function prizeShelf(prizes: Record<string, number>): HTMLElement {
   for (const [id, count] of won.sort((a, b) => a[0].localeCompare(b[0]))) {
     const prize = prizeById(id);
     if (!prize) continue;
+    const glow = prizeGlows(prize);
     const card = el("div", {
-      class: prize.rarity === "shiny" ? "prize-card shiny" : "prize-card",
+      class: glow ? "prize-card shiny" : "prize-card",
       "data-prize-id": id,
     }, [
       prizeArt(id),
       el("p", { class: "prize-name" }, [prize.name]),
-      el("p", { class: prize.rarity === "shiny" ? "prize-rarity shiny" : "prize-rarity" }, [rarityLabel(prize.rarity)]),
+      el("p", { class: glow ? "prize-rarity shiny" : "prize-rarity" }, [rarityLabel(prize.rarity)]),
       count > 1 ? el("p", { class: "prize-count" }, [`×${count}`]) : null,
     ]);
     grid.append(card);
@@ -470,7 +476,7 @@ export function grabReveal(result: GrabResult): HTMLElement {
     return el("div", { class: "prize-reveal", "data-grab": "win" }, [
       art,
       el("p", { class: "story-caption" }, [prize ? `You won ${prize.name}!` : "You won a prize!"]),
-      prize ? el("p", { class: prize.rarity === "shiny" ? "prize-rarity shiny" : "prize-rarity" }, [rarityLabel(prize.rarity)]) : null,
+      prize ? el("p", { class: prizeGlows(prize) ? "prize-rarity shiny" : "prize-rarity" }, [rarityLabel(prize.rarity)]) : null,
       prize ? el("p", {}, [prize.blurb]) : null,
     ]);
   }

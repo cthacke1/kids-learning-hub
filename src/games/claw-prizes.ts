@@ -1,9 +1,10 @@
 /**
- * Original claw-machine prizes. Critters, hockey gear, and game tokens
- * are drawn here. They are not based on any real team, athlete, or franchise.
+ * Original claw-machine prizes. Critters, hockey gear, game tokens, and
+ * treasure are drawn here. Team prizes are not based on any real team,
+ * athlete, or franchise.
  */
 
-export type PrizeKind = "critter" | "hockey" | "item";
+export type PrizeKind = "critter" | "hockey" | "item" | "treasure";
 export type PrizeRarity = "common" | "uncommon" | "rare" | "shiny";
 
 export type PrizeDef = {
@@ -39,7 +40,20 @@ export const PRIZES: readonly PrizeDef[] = [
   { id: "sundrop", name: "Sundrop", kind: "critter", rarity: "shiny", weight: 1, blurb: "A shiny sun critter. Very rare!" },
   { id: "prism", name: "Prism star", kind: "item", rarity: "shiny", weight: 1, blurb: "A shiny star that flashes every color." },
   { id: "glint", name: "Glint puck", kind: "hockey", rarity: "shiny", weight: 1, blurb: "A shiny puck with sparkles in the gold." },
+  { id: "ruby", name: "Ruby", kind: "treasure", rarity: "uncommon", weight: 3, blurb: "A bright red gem with a sharp sparkle." },
+  { id: "emerald", name: "Emerald", kind: "treasure", rarity: "uncommon", weight: 3, blurb: "A green gem cut like a little window." },
+  { id: "sapphire", name: "Sapphire", kind: "treasure", rarity: "uncommon", weight: 3, blurb: "A deep blue gem that catches the light." },
+  { id: "amethyst", name: "Amethyst", kind: "treasure", rarity: "uncommon", weight: 3, blurb: "A purple gem with a pointed crown." },
+  { id: "diamond", name: "Diamond", kind: "treasure", rarity: "rare", weight: 2, blurb: "A clear gem that flashes white and blue." },
+  { id: "gold-bar", name: "Gold bar", kind: "treasure", rarity: "uncommon", weight: 3, blurb: "A shiny gold bar from the treasure pile." },
+  { id: "royal-crown", name: "Royal crown", kind: "treasure", rarity: "rare", weight: 2, blurb: "A gold crown with red and blue jewels." },
+  { id: "crystal-star", name: "Crystal star", kind: "treasure", rarity: "rare", weight: 2, blurb: "A clear star that glows from the inside." },
+  { id: "pirate-chest", name: "Pirate treasure chest", kind: "treasure", rarity: "rare", weight: 1, blurb: "A wooden chest with gold bands. Rare!" },
+  { id: "golden-chest", name: "Golden treasure chest", kind: "treasure", rarity: "shiny", weight: 1, blurb: "A golden chest that shines. Very rare!" },
+  { id: "silver-eagle", name: "American Silver Eagle coin", kind: "treasure", rarity: "shiny", weight: 1, blurb: "A shiny silver coin with an eagle. Very rare!" },
 ];
+
+const GLOW_IDS = new Set(["pirate-chest", "golden-chest", "silver-eagle"]);
 
 const BY_ID = new Map(PRIZES.map((prize) => [prize.id, prize]));
 
@@ -56,6 +70,11 @@ export function rarityLabel(rarity: PrizeRarity): string {
   if (rarity === "rare") return "Rare";
   if (rarity === "uncommon") return "Uncommon";
   return "Common";
+}
+
+/** Rare treasure chests and the silver eagle glow so they stand out in the cabinet. */
+export function prizeGlows(prize: PrizeDef): boolean {
+  return prize.rarity === "shiny" || GLOW_IDS.has(prize.id);
 }
 
 const NS = "http://www.w3.org/2000/svg";
@@ -90,10 +109,19 @@ function sparkles(): SVGElement[] {
   return [star("14", "16"), star("66", "18"), star("68", "62")];
 }
 
-function canvas(kids: Node[], shiny: boolean): SVGSVGElement {
-  const root = svg("svg", { viewBox: "0 0 80 80", class: shiny ? "prize-art shiny" : "prize-art" }, shiny ? [...kids, ...sparkles()] : kids);
+function canvas(kids: Node[], glow: boolean): SVGSVGElement {
+  const root = svg("svg", { viewBox: "0 0 80 80", class: glow ? "prize-art shiny" : "prize-art" }, glow ? [...kids, ...sparkles()] : kids);
   root.setAttribute("aria-hidden", "true");
   return root as SVGSVGElement;
+}
+
+function gemCut(fill: string, light: string, dark: string): Node[] {
+  return [
+    svg("polygon", { points: "40,10 62,28 52,68 28,68 18,28", fill, stroke: "#241c16", "stroke-width": "2" }),
+    svg("polygon", { points: "40,10 62,28 40,34 18,28", fill: light }),
+    svg("polygon", { points: "28,68 40,34 52,68", fill: dark, opacity: "0.55" }),
+    svg("path", { d: "M18 28 l22 6 l-12 34 M62 28 l-22 6 l12 34 M40 34 v34", fill: "none", stroke: "#241c16", "stroke-width": "1.3" }),
+  ];
 }
 
 function drawPrize(id: string): Node[] {
@@ -282,6 +310,68 @@ function drawPrize(id: string): Node[] {
         svg("polygon", { points: "40,8 64,28 40,36 16,28", fill: "#8ff0ea" }),
         svg("path", { d: "M16 28 l24 8 l-12 34 M64 28 l-24 8 l12 34 M40 36 v34", fill: "none", stroke: "#241c16", "stroke-width": "1.4" }),
       ];
+    case "ruby":
+      return gemCut("#d0122d", "#ff8a9a", "#8a1020");
+    case "emerald":
+      return gemCut("#1f9d57", "#8eefb4", "#146b3a");
+    case "sapphire":
+      return gemCut("#215f86", "#7ec4ef", "#163e5c");
+    case "amethyst":
+      return gemCut("#7a4ad6", "#d2b6ff", "#4d2a96");
+    case "diamond":
+      return gemCut("#d7f3ff", "#ffffff", "#8ec8e6");
+    case "gold-bar":
+      return [
+        svg("path", { d: "M16 46 l10 -18 h28 l10 18 v16 h-48 z", fill: "#f2c14e", stroke: "#241c16", "stroke-width": "2" }),
+        svg("path", { d: "M26 28 h28 l6 12 h-40 z", fill: "#ffe08a" }),
+        svg("path", { d: "M22 50 h36", stroke: "#c4922a", "stroke-width": "2" }),
+        svg("text", { x: "40", y: "58", "text-anchor": "middle", "font-size": "9", "font-weight": "800", fill: "#8a5a12" }, [document.createTextNode("GOLD")]),
+      ];
+    case "royal-crown":
+      return [
+        svg("path", { d: "M16 50 l6 -26 l12 14 l6 -20 l6 20 l12 -14 l6 26 z", fill: "#f2c14e", stroke: "#241c16", "stroke-width": "2" }),
+        svg("rect", { x: "16", y: "50", width: "48", height: "10", rx: "2", fill: "#d9a441", stroke: "#241c16", "stroke-width": "2" }),
+        svg("circle", { cx: "28", cy: "54", r: "3", fill: "#d0122d" }),
+        svg("circle", { cx: "40", cy: "54", r: "3", fill: "#215f86" }),
+        svg("circle", { cx: "52", cy: "54", r: "3", fill: "#d0122d" }),
+        svg("circle", { cx: "22", cy: "24", r: "3", fill: "#fff6c2", stroke: "#241c16", "stroke-width": "1" }),
+        svg("circle", { cx: "40", cy: "16", r: "3.2", fill: "#fff6c2", stroke: "#241c16", "stroke-width": "1" }),
+        svg("circle", { cx: "58", cy: "24", r: "3", fill: "#fff6c2", stroke: "#241c16", "stroke-width": "1" }),
+      ];
+    case "crystal-star":
+      return [
+        svg("path", { d: "M40 8 l8 18 l20 2 l-15 13 l5 19 l-18 -10 l-18 10 l5 -19 l-15 -13 l20 -2 z", fill: "#b9f0ff", stroke: "#241c16", "stroke-width": "2" }),
+        svg("path", { d: "M40 20 l4 10 h10 l-8 7 l3 10 l-9 -6 l-9 6 l3 -10 l-8 -7 h10 z", fill: "#ffffff" }),
+      ];
+    case "pirate-chest":
+      return [
+        svg("path", { d: "M16 36 h48 v28 h-48 z", fill: "#8a5a34", stroke: "#241c16", "stroke-width": "2" }),
+        svg("path", { d: "M16 36 q24 -20 48 0", fill: "#a56b3c", stroke: "#241c16", "stroke-width": "2" }),
+        svg("rect", { x: "16", y: "44", width: "48", height: "6", fill: "#f2c14e", stroke: "#241c16", "stroke-width": "1.4" }),
+        svg("rect", { x: "36", y: "40", width: "8", height: "14", rx: "1", fill: "#d9a441", stroke: "#241c16", "stroke-width": "1.4" }),
+        svg("circle", { cx: "40", cy: "47", r: "1.8", fill: "#241c16" }),
+        svg("path", { d: "M22 58 h10 M48 58 h10", stroke: "#f2c14e", "stroke-width": "2" }),
+      ];
+    case "golden-chest":
+      return [
+        svg("path", { d: "M16 36 h48 v28 h-48 z", fill: "#f2c14e", stroke: "#241c16", "stroke-width": "2" }),
+        svg("path", { d: "M16 36 q24 -20 48 0", fill: "#ffe08a", stroke: "#241c16", "stroke-width": "2" }),
+        svg("rect", { x: "16", y: "44", width: "48", height: "6", fill: "#fff6c2", stroke: "#241c16", "stroke-width": "1.4" }),
+        svg("rect", { x: "36", y: "40", width: "8", height: "14", rx: "1", fill: "#d9a441", stroke: "#241c16", "stroke-width": "1.4" }),
+        svg("circle", { cx: "40", cy: "47", r: "1.8", fill: "#241c16" }),
+        svg("path", { d: "M24 30 l3 6 M56 30 l-3 6", stroke: "#fff6c2", "stroke-width": "2" }),
+      ];
+    case "silver-eagle":
+      return [
+        svg("circle", { cx: "40", cy: "40", r: "26", fill: "#d9dee6", stroke: "#241c16", "stroke-width": "2.4" }),
+        svg("circle", { cx: "40", cy: "40", r: "21", fill: "none", stroke: "#8e97a6", "stroke-width": "1.6" }),
+        svg("ellipse", { cx: "32", cy: "30", rx: "7", ry: "4", fill: "#fff", opacity: "0.7" }),
+        svg("path", { d: "M40 24 l4 8 h10 l-8 6 l3 10 l-9 -6 l-9 6 l3 -10 l-8 -6 h10 z", fill: "#6d7684" }),
+        svg("path", { d: "M22 46 q8 -10 18 -4 q-8 2 -10 10 z", fill: "#8e97a6" }),
+        svg("path", { d: "M58 46 q-8 -10 -18 -4 q8 2 10 10 z", fill: "#8e97a6" }),
+        svg("circle", { cx: "40", cy: "30", r: "3.2", fill: "#6d7684" }),
+        svg("path", { d: "M40 33 l3 2 h-6 z", fill: "#f2c14e" }),
+      ];
     default:
       return drawPrize("star");
   }
@@ -289,5 +379,5 @@ function drawPrize(id: string): Node[] {
 
 export function prizeArt(id: string): SVGSVGElement {
   const prize = prizeById(id);
-  return canvas(drawPrize(id), prize?.rarity === "shiny");
+  return canvas(drawPrize(id), prize ? prizeGlows(prize) : false);
 }

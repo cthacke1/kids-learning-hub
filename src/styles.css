@@ -515,8 +515,13 @@ details .stack { margin-top: 0.8rem; }
 }
 
 .story-choice .face-letter { font-size: clamp(1.8rem, 6vw, 3.2rem); line-height: 1.05; }
+.story-choice .face-word { font-size: clamp(1.25rem, 4.6vw, 2rem); line-height: 1.1; }
 .story-choice .pic { font-size: clamp(2.5rem, 8vw, 3.6rem); line-height: 1; }
 .story-choice .mini { font-size: 1.25rem; }
+
+.story-choices.four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 
 .story-choice.right {
   background: #e7f4ea;
@@ -531,9 +536,16 @@ details .stack { margin-top: 0.8rem; }
 
 .story-levels { width: 100%; display: grid; gap: 0.7rem; }
 
+.story-harder-title {
+  width: 100%;
+  margin: 0.4rem 0 0;
+  font-size: 1.35rem;
+  text-align: left;
+}
+
 .story-level {
   width: 100%;
-  min-height: 80px;
+  min-height: 64px;
   display: flex;
   align-items: center;
   gap: 0.8rem;
@@ -541,10 +553,19 @@ details .stack { margin-top: 0.8rem; }
   border: 3px solid var(--line);
   border-radius: 20px;
   background: white;
-  padding: 0.65rem 0.95rem;
+  padding: 0.55rem 0.95rem;
   font-weight: 800;
-  font-size: 1.3rem;
+  font-size: 1.2rem;
   box-shadow: 0 4px 0 var(--line);
+}
+
+.story-level.harder {
+  background: #fff4d8;
+}
+
+@media (min-width: 640px) {
+  .story-levels { grid-template-columns: 1fr 1fr; }
+  .story-choices.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 .story-level-emoji { font-size: 1.9rem; line-height: 1; }
@@ -1679,6 +1700,10 @@ details .stack { margin-top: 0.8rem; }
 
 .prize-chip .prize-art { width: 72px; height: 72px; }
 
+.prize-chip.glow {
+  filter: drop-shadow(0 0 6px #ffe08a) drop-shadow(0 0 10px #fff6c2);
+}
+
 .prize-chip.in-claw {
   width: 52px;
   height: 52px;
@@ -1794,6 +1819,7 @@ details .stack { margin-top: 0.8rem; }
 }
 
 .prize-rarity.shiny { color: #a56b00; }
+.prize-rarity.rare { color: #8a5a12; }
 
 .prize-shelf {
   width: 100%;
@@ -1892,6 +1918,10 @@ button, a, summary, .tile, .choice, .line-btn, .bin, .story-choice, .race-choice
 .kq-cap { padding: 0; }
 
 @media (max-width: 932px) {
+  html.in-game .top { display: none; }
+  html.in-game .foot { display: none; }
+  html.in-game .story-hear { min-height: 56px; }
+  html.in-game .story-choice { min-height: 88px; }
   .brand { min-height: 44px; }
   .foot a, .hero a {
     display: inline-flex;
@@ -2048,6 +2078,8 @@ button, a, summary, .tile, .choice, .line-btn, .bin, .story-choice, .race-choice
   .story-card, .race-card { gap: 0.35rem; padding: 0.55rem; }
   .story-hear, .race-hear { min-height: 44px; font-size: 1rem; padding: 0.35rem 0.7rem; }
   .story-choice, .race-choice { min-height: 52px; padding: 0.3rem; }
+  .story-choices.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .story-level { min-height: 52px; font-size: 1.05rem; }
   .race-num, .race-symbol { font-size: 1.6rem; }
   .race-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .race-scene, .car-stage, .q-dots { display: none; }
