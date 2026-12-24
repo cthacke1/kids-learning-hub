@@ -44,7 +44,7 @@ import {
   type Slot,
 } from "./ten-racer-logic";
 import { el } from "./dom";
-import { speak, speakButton, stopSpeaking } from "./speech";
+import { prepareSpeech, speak, speakButton, stopSpeaking } from "./speech";
 import { actionRow, backToPlayroom, feedbackBox, primaryButton, textButton } from "./widgets";
 
 const GAME_ID = "ten-racer";
@@ -127,6 +127,7 @@ export function tenRacerPage(opts: { onExit: () => void; random?: () => number }
     opts.onExit();
   };
 
+  prepareSpeech();
   host.append(backToPlayroom(exit), live, stage);
   window.addEventListener("keydown", onKey);
   window.addEventListener("keyup", onKey);
