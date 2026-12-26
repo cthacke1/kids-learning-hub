@@ -31,7 +31,7 @@ import { keyQuestPage } from "./games/key-quest";
 import { proofPickerPage } from "./games/proof-picker";
 import { grownupFacts as tenRacerFacts, parseRacerState } from "./games/ten-racer-logic";
 import { tenRacerPage } from "./games/ten-racer";
-import { stopSpeaking } from "./games/speech";
+import { prepareSpeech, stopSpeaking } from "./games/speech";
 import { storyPrizeText, storyTrickyText } from "./games/story-logic";
 import { storySoundsPage } from "./games/story-sounds";
 import { twinTextsPage } from "./games/twin-texts";
@@ -1132,4 +1132,5 @@ async function boot(): Promise<void> {
   render();
 }
 
+prepareSpeech();
 void boot();

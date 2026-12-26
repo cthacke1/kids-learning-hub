@@ -92,7 +92,7 @@ To try Proof Picker, Twin Texts, Story Sounds, Key Quest, or Ten Racer, use `npx
 npm test
 ```
 
-The tests cover token signing, expiry, and tampering, PIN lockout, the launch-code exchange, CORS limited to registered game origins, and two families that cannot read or delete each other's players or progress. They also check the reading games: original passages, proof lines versus nearby traps, Story Sounds rounds and word lists, the claw machine bonus, and progress saved per kid. Key Quest tests cover accuracy, words per minute, stars, lesson unlocks, and tricky keys. Ten Racer tests cover question generators, coins, garage purchases, and saved progress. They do not need a Netlify account.
+The tests cover token signing, expiry, and tampering, PIN lockout, the launch-code exchange, CORS limited to registered game origins, and two families that cannot read or delete each other's players or progress. They also check the reading games: original passages, proof lines versus nearby traps, Story Sounds rounds and word lists, spoken prompts, the claw machine bonus, and progress saved per kid. Key Quest tests cover accuracy, words per minute, stars, lesson unlocks, and tricky keys. Ten Racer tests cover question generators, coins, garage purchases, and saved progress. They do not need a Netlify account.
 
 ## Build
 

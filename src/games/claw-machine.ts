@@ -1,3 +1,4 @@
+import { resumeAudio } from "./audio";
 import { prizeArt, prizeById, prizeGlows, rarityLabel } from "./claw-prizes";
 import {
   CABINET,
@@ -536,14 +537,9 @@ function cssEscape(value: string): string {
 
 type ArcadeCue = "drop" | "grip" | "win" | "miss";
 
-let audio: AudioContext | null = null;
-
 /** Short sounds made on this device. No files, and nothing is recorded. */
 function playArcade(cue: ArcadeCue): void {
   if (typeof window === "undefined") return;
-  const Ctx = window.AudioContext
-    ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctx) return;
   const notes = cue === "win"
     ? [{ freq: 523, ms: 90 }, { freq: 659, ms: 90 }, { freq: 784, ms: 160 }]
     : cue === "grip"
@@ -551,25 +547,26 @@ function playArcade(cue: ArcadeCue): void {
       : cue === "miss"
         ? [{ freq: 150, ms: 120 }]
         : [{ freq: 240, ms: 90 }, { freq: 110, ms: 140 }];
-  try {
-    if (!audio || audio.state === "closed") audio = new Ctx();
-    void audio.resume();
-    let time = audio.currentTime + 0.01;
-    for (const note of notes) {
-      const osc = audio.createOscillator();
-      const gain = audio.createGain();
-      osc.type = cue === "win" ? "sine" : "triangle";
-      osc.frequency.setValueAtTime(note.freq, time);
-      gain.gain.setValueAtTime(0.0001, time);
-      gain.gain.exponentialRampToValueAtTime(0.04, time + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, time + note.ms / 1000);
-      osc.connect(gain);
-      gain.connect(audio.destination);
-      osc.start(time);
-      osc.stop(time + note.ms / 1000 + 0.03);
-      time += note.ms / 1000;
+  void resumeAudio().then((audio) => {
+    if (!audio) return;
+    try {
+      let time = audio.currentTime + 0.01;
+      for (const note of notes) {
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.type = cue === "win" ? "sine" : "triangle";
+        osc.frequency.setValueAtTime(note.freq, time);
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.exponentialRampToValueAtTime(0.04, time + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + note.ms / 1000);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start(time);
+        osc.stop(time + note.ms / 1000 + 0.03);
+        time += note.ms / 1000;
+      }
+    } catch {
+      /* This device has no working sound. The claw still works. */
     }
-  } catch {
-    /* This device has no working sound. The claw still works. */
-  }
+  });
 }

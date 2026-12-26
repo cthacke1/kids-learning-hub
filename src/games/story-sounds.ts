@@ -20,7 +20,7 @@ import {
   type StoryQuestion,
   type StoryState,
 } from "./story-logic";
-import { canSpeak, speak, speakButton, stopSpeaking } from "./speech";
+import { canSpeak, prepareSpeech, speak, speakButton, stopSpeaking } from "./speech";
 import { actionRow, backToPlayroom, feedbackBox, gameBar, primaryButton, textButton } from "./widgets";
 
 const GAME_ID = "story-sounds";
@@ -55,6 +55,7 @@ export function storySoundsPage(opts: {
   let pendingBadge: string | null = null;
   let doneSnap: Done | null = null;
   let stopClaw: (() => void) | null = null;
+  let spokenNow = "";
 
   const exit = () => {
     stopClaw?.();
@@ -64,6 +65,7 @@ export function storySoundsPage(opts: {
     opts.onExit();
   };
 
+  prepareSpeech();
   host.append(backToPlayroom(exit), live, stage);
 
   function say(text: string): void {
@@ -91,7 +93,17 @@ export function storySoundsPage(opts: {
     stopClaw = mounted?.stop ?? null;
     if (!line) return;
     say(line);
-    speak(line, 0.88);
+    spokenNow = line;
+    speak(line, 0.88, { onerror: () => showSpoken(line) });
+  }
+
+  function showSpoken(text: string): void {
+    if (!text.trim() || spokenNow !== text) return;
+    if (stage.querySelector(".story-spoken")) return;
+    const line = el("p", { class: "lede story-spoken" }, [text]);
+    const hear = stage.querySelector(".story-hear");
+    if (hear) hear.before(line);
+    else stage.querySelector(".story-card")?.append(line);
   }
 
   function startRound(level: LevelId): void {
@@ -205,6 +217,7 @@ export function storySoundsPage(opts: {
   function homeView(): HTMLElement {
     const level = STORY_LEVELS.find((item) => item.id === currentLevel(state)) ?? STORY_LEVELS[0];
     const intro = `${level.title}. ${level.blurb} Tap play.`;
+    spokenNow = intro;
     return el("section", { class: "stack" }, [
       gameBar({ title: "Story Sounds", stars: state.stars, step: levelLabel(state) }),
       problem ? el("p", { class: "note", role: "status" }, [problem]) : null,
@@ -213,7 +226,7 @@ export function storySoundsPage(opts: {
         el("h2", { class: "story-caption" }, [level.title]),
         el("p", { class: "lede" }, [level.blurb]),
         spokenLine(intro),
-        speakButton("Hear it again", intro, { className: "primary story-hear", rate: 0.88 }),
+        speakButton("Hear it again", intro, { className: "primary story-hear", rate: 0.88, onerror: () => showSpoken(intro) }),
         primaryButton("Play", () => startRound(level.id)),
         textButton("Prize shelf", () => openShelf("home")),
         totalPrizes(state) > 0
@@ -248,6 +261,7 @@ export function storySoundsPage(opts: {
     if (!question) return homeView();
     const level = STORY_LEVELS.find((item) => item.id === playing);
     const title = level?.title ?? "Story Sounds";
+    spokenNow = question.prompt;
     return el("section", { class: "stack" }, [
       gameBar({
         title: "Story Sounds",
@@ -259,7 +273,11 @@ export function storySoundsPage(opts: {
         el("h2", { class: "story-caption" }, [question.caption]),
         dots(part.index, round.length),
         spokenLine(question.prompt),
-        speakButton("Hear it again", question.prompt, { className: "primary story-hear", rate: 0.86 }),
+        speakButton("Hear it again", question.prompt, {
+          className: "primary story-hear",
+          rate: 0.86,
+          onerror: () => showSpoken(question.prompt),
+        }),
         el("div", {
           class: question.choices.length >= 4 ? "story-choices four" : "story-choices",
           role: "group",

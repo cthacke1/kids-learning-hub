@@ -1,3 +1,4 @@
+import { resumeAudio } from "./audio";
 import type { CarStyle } from "./ten-racer-logic";
 
 /** Horn ids that match the garage catalog. Sounds are generated here. No audio files. */
@@ -31,7 +32,6 @@ const HORNS: Record<string, HornSpec> = {
   chirp: { type: "sine", notes: [{ freq: 740, ms: 70, gap: 30 }, { freq: 1046, ms: 120, gap: 0 }] },
 };
 
-let audio: AudioContext | null = null;
 let stamp = 1;
 
 export function paintHex(id: string): string {
@@ -55,30 +55,28 @@ export function playBoost(): void {
 }
 
 function tone(notes: HornNote[], type: OscillatorType, volume: number): void {
-  const Ctx = window.AudioContext
-    ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctx) return;
-  try {
-    if (!audio || audio.state === "closed") audio = new Ctx();
-    void audio.resume();
-    let time = audio.currentTime + 0.01;
-    for (const note of notes) {
-      const osc = audio.createOscillator();
-      const gain = audio.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(note.freq, time);
-      gain.gain.setValueAtTime(0.0001, time);
-      gain.gain.exponentialRampToValueAtTime(volume, time + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, time + note.ms / 1000);
-      osc.connect(gain);
-      gain.connect(audio.destination);
-      osc.start(time);
-      osc.stop(time + note.ms / 1000 + 0.03);
-      time += (note.ms + note.gap) / 1000;
+  void resumeAudio().then((audio) => {
+    if (!audio) return;
+    try {
+      let time = audio.currentTime + 0.01;
+      for (const note of notes) {
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(note.freq, time);
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.exponentialRampToValueAtTime(volume, time + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + note.ms / 1000);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start(time);
+        osc.stop(time + note.ms / 1000 + 0.03);
+        time += (note.ms + note.gap) / 1000;
+      }
+    } catch {
+      /* This device has no working sound. The race still works. */
     }
-  } catch {
-    /* This device has no working sound. The race still works. */
-  }
+  });
 }
 
 export function carMarkup(car: CarStyle, showFlame: boolean, look: CarLook = STOCK_LOOK): string {
