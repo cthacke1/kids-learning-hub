@@ -9,10 +9,14 @@ import {
   familyWords,
   heartWords,
   letterSounds,
+  rControlledNeighbors,
+  rControlledWords,
   rEndBlendWords,
   sightWords,
   silentEPairs,
   slBlendWords,
+  vowelTeamNeighbors,
+  vowelTeamWords,
   type WordFamily,
 } from "../src/games/story-content";
 
@@ -22,6 +26,10 @@ const REQUIRED_HEART = ["could", "would", "should", "every", "after", "again", "
 const REQUIRED_SL = ["stop", "spin", "sled", "clap", "flag", "cast", "fast", "desk", "nest", "swim"];
 const REQUIRED_R = ["frog", "trip", "crab", "drum", "grin", "band", "jump", "lamp", "pink", "tent"];
 const REQUIRED_SILENT = ["cap", "cape", "kit", "kite", "hop", "hope", "cub", "cube", "tap", "tape", "bit", "bite", "not", "note", "tub", "tube"];
+const REQUIRED_VOWEL = ["rain", "train", "play", "tray", "tree", "sleep", "leaf", "peach", "boat", "coat", "snow", "glow", "light", "night", "pie"];
+const REQUIRED_R_VOWEL = ["star", "shark", "park", "fork", "storm", "horn", "fern", "herd", "bird", "shirt", "surf", "curl"];
+const VOWEL_TEAMS = ["ai", "ay", "ee", "ea", "oa", "ow", "igh", "ie"] as const;
+const R_PATTERNS = ["ar", "or", "er", "ir", "ur"] as const;
 const BANNED = [
   "kill", "gun", "blood", "death", "hate", "stupid", "dumb", "scary", "weapon",
   "drug", "beer", "wine", "damn", "hell", "nude", "burleigh", "floca", "armstrong",
@@ -98,7 +106,7 @@ test("sight words include the early Dolch list and the shelf entry stays inside 
   for (const word of sightWords) assert.match(word, /^[A-Za-z]+$/);
   for (const word of REQUIRED_SIGHT) assert.ok(sightWords.includes(word), word);
 
-  const text = blob({ letterSounds, beginningWords, cvcWords, familyWords, digraphWords, sightWords, slBlendWords, rEndBlendWords, silentEPairs, heartWords });
+  const text = blob({ letterSounds, beginningWords, cvcWords, familyWords, digraphWords, sightWords, slBlendWords, rEndBlendWords, silentEPairs, heartWords, vowelTeamWords, rControlledWords });
   for (const word of BANNED) {
     assert.equal(new RegExp(`\\b${word}\\b`, "i").test(text), false, word);
   }
@@ -164,8 +172,70 @@ test("harder Grade 1 lists cover blends, silent-e pairs, and heart words", () =>
     assert.match(item.word, /^[a-z]+$/);
   }
 
-  const harder = blob({ slBlendWords, rEndBlendWords, silentEPairs, heartWords });
+  const harder = blob({ slBlendWords, rEndBlendWords, silentEPairs, heartWords, vowelTeamWords, rControlledWords });
   for (const word of BANNED) {
     assert.equal(new RegExp(`\\b${word}\\b`, "i").test(harder), false, word);
+  }
+});
+
+test("vowel teams and r-controlled lists keep close phonics distractors", () => {
+  assert.ok(vowelTeamWords.length >= 16);
+  assert.ok(rControlledWords.length >= 16);
+  assert.equal(new Set(vowelTeamWords.map((item) => item.id)).size, vowelTeamWords.length);
+  assert.equal(new Set(rControlledWords.map((item) => item.id)).size, rControlledWords.length);
+  for (const word of REQUIRED_VOWEL) assert.ok(vowelTeamWords.some((item) => item.word === word), word);
+  for (const word of REQUIRED_R_VOWEL) assert.ok(rControlledWords.some((item) => item.word === word), word);
+
+  for (const team of VOWEL_TEAMS) {
+    assert.ok(vowelTeamWords.some((item) => item.team === team), team);
+    assert.ok((vowelTeamNeighbors[team] ?? []).length >= 3, team);
+    assert.equal(vowelTeamNeighbors[team]?.includes(team), false, team);
+  }
+  for (const pattern of R_PATTERNS) {
+    assert.ok(rControlledWords.some((item) => item.pattern === pattern), pattern);
+    assert.ok((rControlledNeighbors[pattern] ?? []).length >= 3, pattern);
+    assert.equal(rControlledNeighbors[pattern]?.includes(pattern), false, pattern);
+  }
+
+  const rain = vowelTeamWords.find((item) => item.word === "rain");
+  assert.deepEqual(rain?.near, ["ran", "rane", "ray"]);
+  const boat = vowelTeamWords.find((item) => item.word === "boat");
+  assert.deepEqual(boat?.near, ["bot", "boot", "coat"]);
+  const light = vowelTeamWords.find((item) => item.word === "light");
+  assert.deepEqual(light?.near, ["lit", "late", "night"]);
+  const star = rControlledWords.find((item) => item.word === "star");
+  assert.deepEqual(star?.near, ["stir", "store", "stare"]);
+  const bird = rControlledWords.find((item) => item.word === "bird");
+  assert.deepEqual(bird?.near, ["barn", "burn", "born"]);
+  const fork = rControlledWords.find((item) => item.word === "fork");
+  assert.deepEqual(fork?.near, ["farm", "fern", "fort"]);
+
+  for (const item of vowelTeamWords) {
+    assert.equal(item.id, item.word);
+    assert.ok(item.emoji.length > 0, item.word);
+    assert.ok(item.word.includes(item.team), item.word);
+    assert.ok(item.near.length >= 3, item.word);
+    assert.equal(item.near.includes(item.word), false, item.word);
+    assert.equal(new Set(item.near).size, item.near.length, item.word);
+    assert.match(item.word, /^[a-z]+$/);
+    assert.ok(item.word.length <= 16, item.word);
+    for (const near of item.near) {
+      assert.match(near, /^[a-z]+$/);
+      assert.ok(near.length <= 16, near);
+    }
+  }
+  for (const item of rControlledWords) {
+    assert.equal(item.id, item.word);
+    assert.ok(item.emoji.length > 0, item.word);
+    assert.ok(item.word.includes(item.pattern), item.word);
+    assert.ok(item.near.length >= 3, item.word);
+    assert.equal(item.near.includes(item.word), false, item.word);
+    assert.equal(new Set(item.near).size, item.near.length, item.word);
+    assert.match(item.word, /^[a-z]+$/);
+    assert.ok(item.word.length <= 16, item.word);
+    for (const near of item.near) {
+      assert.match(near, /^[a-z]+$/);
+      assert.ok(near.length <= 16, near);
+    }
   }
 });

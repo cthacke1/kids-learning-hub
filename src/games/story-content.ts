@@ -73,6 +73,28 @@ export type HeartWord = {
   sentence: string;
 };
 
+export type VowelTeam = "ai" | "ay" | "ee" | "ea" | "oa" | "ow" | "igh" | "ie";
+
+export type VowelTeamWord = {
+  id: string;
+  word: string;
+  emoji: string;
+  team: VowelTeam;
+  /** Close phonics spellings used as tap-the-word distractors. */
+  near: string[];
+};
+
+export type RControlled = "ar" | "or" | "er" | "ir" | "ur";
+
+export type RControlledWord = {
+  id: string;
+  word: string;
+  emoji: string;
+  pattern: RControlled;
+  /** Close phonics spellings used as tap-the-word distractors. */
+  near: string[];
+};
+
 export const letterSounds: LetterSound[] = [
   { letter: "a", sound: "ah", like: "apple" },
   { letter: "b", sound: "buh", like: "bear" },
@@ -451,4 +473,90 @@ export const blendNeighbors: Record<string, string[]> = {
   nt: ["nd", "nk", "mp"],
   ft: ["lt", "st", "nt"],
   lt: ["ft", "nt", "st"],
+};
+
+/**
+ * Grade 1 vowel teams. Long-a ai/ay, long-e ee/ea, long-o oa/ow,
+ * and long-i igh/ie. Each line has close phonics spellings.
+ */
+export const vowelTeamWords: VowelTeamWord[] = [
+  { id: "rain", word: "rain", emoji: "🌧️", team: "ai", near: ["ran", "rane", "ray"] },
+  { id: "train", word: "train", emoji: "🚂", team: "ai", near: ["tran", "tray", "trail"] },
+  { id: "snail", word: "snail", emoji: "🐌", team: "ai", near: ["snal", "snack", "sail"] },
+  { id: "tail", word: "tail", emoji: "🦊", team: "ai", near: ["tal", "tale", "tall"] },
+  { id: "paint", word: "paint", emoji: "🎨", team: "ai", near: ["pant", "pint", "point"] },
+  { id: "play", word: "play", emoji: "⚽", team: "ay", near: ["pla", "plan", "pay"] },
+  { id: "tray", word: "tray", emoji: "🍽️", team: "ay", near: ["tra", "train", "try"] },
+  { id: "hay", word: "hay", emoji: "🌾", team: "ay", near: ["ha", "hat", "hey"] },
+  { id: "clay", word: "clay", emoji: "🏺", team: "ay", near: ["cla", "clap", "play"] },
+  { id: "tree", word: "tree", emoji: "🌳", team: "ee", near: ["tre", "tray", "three"] },
+  { id: "sleep", word: "sleep", emoji: "😴", team: "ee", near: ["slep", "slip", "sheep"] },
+  { id: "feet", word: "feet", emoji: "🦶", team: "ee", near: ["fet", "feat", "fit"] },
+  { id: "queen", word: "queen", emoji: "👑", team: "ee", near: ["quen", "quiet", "green"] },
+  { id: "leaf", word: "leaf", emoji: "🍃", team: "ea", near: ["lef", "loaf", "leave"] },
+  { id: "peach", word: "peach", emoji: "🍑", team: "ea", near: ["pech", "pitch", "beach"] },
+  { id: "beach", word: "beach", emoji: "🏖️", team: "ea", near: ["bech", "batch", "peach"] },
+  { id: "tea", word: "tea", emoji: "🍵", team: "ea", near: ["te", "tee", "ten"] },
+  { id: "boat", word: "boat", emoji: "⛵", team: "oa", near: ["bot", "boot", "coat"] },
+  { id: "coat", word: "coat", emoji: "🧥", team: "oa", near: ["cot", "cost", "boat"] },
+  { id: "soap", word: "soap", emoji: "🧼", team: "oa", near: ["sop", "soup", "soak"] },
+  { id: "road", word: "road", emoji: "🛣️", team: "oa", near: ["rod", "rode", "toad"] },
+  { id: "snow", word: "snow", emoji: "❄️", team: "ow", near: ["sno", "snob", "slow"] },
+  { id: "glow", word: "glow", emoji: "✨", team: "ow", near: ["glo", "glue", "grow"] },
+  { id: "grow", word: "grow", emoji: "🌱", team: "ow", near: ["gro", "grew", "glow"] },
+  { id: "slow", word: "slow", emoji: "🐢", team: "ow", near: ["slo", "slot", "snow"] },
+  { id: "light", word: "light", emoji: "💡", team: "igh", near: ["lit", "late", "night"] },
+  { id: "night", word: "night", emoji: "🌙", team: "igh", near: ["nit", "not", "light"] },
+  { id: "high", word: "high", emoji: "⬆️", team: "igh", near: ["hig", "hug", "sigh"] },
+  { id: "right", word: "right", emoji: "➡️", team: "igh", near: ["rit", "rat", "night"] },
+  { id: "pie", word: "pie", emoji: "🥧", team: "ie", near: ["pi", "pit", "tie"] },
+  { id: "tie", word: "tie", emoji: "👔", team: "ie", near: ["ti", "tip", "pie"] },
+];
+
+/** Close vowel teams a child might mix up with the target team. */
+export const vowelTeamNeighbors: Record<VowelTeam, string[]> = {
+  ai: ["ay", "ea", "oa"],
+  ay: ["ai", "ee", "oa"],
+  ee: ["ea", "ie", "ai"],
+  ea: ["ee", "ai", "oa"],
+  oa: ["ow", "ai", "ea"],
+  ow: ["oa", "ou", "aw"],
+  igh: ["ie", "ai", "ee"],
+  ie: ["igh", "ee", "ea"],
+};
+
+/**
+ * Grade 1 r-controlled vowels. Bossy-r ar, or, er, ir, and ur.
+ * Each line has close phonics spellings.
+ */
+export const rControlledWords: RControlledWord[] = [
+  { id: "star", word: "star", emoji: "⭐", pattern: "ar", near: ["stir", "store", "stare"] },
+  { id: "shark", word: "shark", emoji: "🦈", pattern: "ar", near: ["shirk", "short", "share"] },
+  { id: "park", word: "park", emoji: "🏞️", pattern: "ar", near: ["perk", "pork", "part"] },
+  { id: "farm", word: "farm", emoji: "🚜", pattern: "ar", near: ["firm", "form", "fern"] },
+  { id: "barn", word: "barn", emoji: "🏠", pattern: "ar", near: ["burn", "born", "bird"] },
+  { id: "fork", word: "fork", emoji: "🍴", pattern: "or", near: ["farm", "fern", "fort"] },
+  { id: "storm", word: "storm", emoji: "⛈️", pattern: "or", near: ["stem", "steam", "stork"] },
+  { id: "horn", word: "horn", emoji: "📯", pattern: "or", near: ["hern", "hen", "horse"] },
+  { id: "corn", word: "corn", emoji: "🌽", pattern: "or", near: ["carn", "core", "horn"] },
+  { id: "fern", word: "fern", emoji: "🌿", pattern: "er", near: ["farm", "firn", "fur"] },
+  { id: "herd", word: "herd", emoji: "🐄", pattern: "er", near: ["hard", "heard", "bird"] },
+  { id: "perch", word: "perch", emoji: "🐦", pattern: "er", near: ["parch", "porch", "peach"] },
+  { id: "bird", word: "bird", emoji: "🐤", pattern: "ir", near: ["barn", "burn", "born"] },
+  { id: "shirt", word: "shirt", emoji: "👕", pattern: "ir", near: ["short", "sheet", "skirt"] },
+  { id: "girl", word: "girl", emoji: "👧", pattern: "ir", near: ["garl", "grill", "curl"] },
+  { id: "dirt", word: "dirt", emoji: "🟤", pattern: "ir", near: ["dart", "dort", "shirt"] },
+  { id: "surf", word: "surf", emoji: "🏄", pattern: "ur", near: ["sarf", "self", "turf"] },
+  { id: "curl", word: "curl", emoji: "💇", pattern: "ur", near: ["carl", "coral", "girl"] },
+  { id: "turn", word: "turn", emoji: "🔄", pattern: "ur", near: ["tarn", "torn", "burn"] },
+  { id: "burn", word: "burn", emoji: "🔥", pattern: "ur", near: ["barn", "born", "bird"] },
+];
+
+/** Close r-controlled vowels a child might mix up with the target pattern. */
+export const rControlledNeighbors: Record<RControlled, string[]> = {
+  ar: ["or", "er", "ir"],
+  or: ["ar", "er", "ur"],
+  er: ["ir", "ur", "ar"],
+  ir: ["er", "ur", "ar"],
+  ur: ["er", "ir", "or"],
 };

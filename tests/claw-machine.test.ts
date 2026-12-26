@@ -25,7 +25,7 @@ import {
   secondsRemaining,
   GRAB_REACH,
 } from "../src/games/claw-logic";
-import { PRIZES, prizeArt, prizeById, prizeGlows } from "../src/games/claw-prizes";
+import { PRIZES, RAREST_EAGLE_IDS, SILVER_EAGLE_IDS, prizeArt, prizeById, prizeGlows } from "../src/games/claw-prizes";
 import {
   buildRound,
   emptyStoryState,
@@ -129,6 +129,98 @@ test("treasure prizes stay rare, glow when special, and old prize ids still save
         assert.match(art.getAttribute("class") ?? "", /\bshiny\b/);
       }
     }
+  } finally {
+    globalThis.document = previous.document;
+    globalThis.Node = previous.Node;
+    void win.happyDOM.close();
+  }
+});
+
+test("Silver Eagle coins stay collectible, rare editions stay scarce, and old eagle saves still load", () => {
+  const collection = [
+    ["proof-eagle", "Proof American Silver Eagle"],
+    ["reverse-proof-eagle", "Reverse Proof Silver Eagle"],
+    ["gold-gilded-eagle", "Gold-Gilded Silver Eagle"],
+    ["ms70-eagle", "Graded MS-70 Silver Eagle"],
+    ["mint-tube-eagle", "Silver Eagle Mint Tube"],
+    ["rainbow-eagle", "Rainbow Toned Silver Eagle"],
+    ["gold-eagle", "American Gold Eagle coin"],
+    ["morgan-dollar", "Morgan Silver Dollar"],
+  ] as const;
+  assert.equal(prizeById("silver-eagle")?.name, "American Silver Eagle coin");
+  assert.equal(prizeById("silver-eagle")?.weight, 1);
+  assert.equal(prizeById("silver-eagle")?.rarity, "shiny");
+  for (const [id, name] of collection) {
+    const prize = prizeById(id);
+    assert.ok(prize, id);
+    assert.equal(prize?.name, name);
+    assert.equal(prize?.kind, "treasure");
+    assert.ok((prize?.weight ?? 99) <= 3, id);
+  }
+  for (const id of SILVER_EAGLE_IDS) assert.ok(prizeById(id), id);
+  for (const id of RAREST_EAGLE_IDS) {
+    assert.equal(prizeById(id)?.rarity, "shiny");
+    assert.equal(prizeById(id)?.weight, 1);
+    assert.equal(prizeGlows(prizeById(id)!), true);
+  }
+  assert.equal(prizeGlows(prizeById("rainbow-eagle")!), true);
+  assert.ok((prizeById("proof-eagle")?.weight ?? 0) > (prizeById("ms70-eagle")?.weight ?? 9));
+  assert.ok((prizeById("mint-tube-eagle")?.weight ?? 0) > (prizeById("gold-gilded-eagle")?.weight ?? 9));
+
+  const random = mulberry32(33);
+  let eagleCabinets = 0;
+  let commonEagleHits = 0;
+  let rarestHits = 0;
+  for (let i = 0; i < 500; i += 1) {
+    const placed = placePrizes(random);
+    if (placed.some((prize) => (SILVER_EAGLE_IDS as readonly string[]).includes(prize.id))) eagleCabinets += 1;
+    for (const prize of placed) {
+      if (prize.id === "proof-eagle" || prize.id === "mint-tube-eagle" || prize.id === "silver-eagle") commonEagleHits += 1;
+      if ((RAREST_EAGLE_IDS as readonly string[]).includes(prize.id)) rarestHits += 1;
+    }
+  }
+  assert.ok(eagleCabinets > 180, `eagle cabinets ${eagleCabinets}`);
+  assert.ok(commonEagleHits > rarestHits, `common ${commonEagleHits} rarest ${rarestHits}`);
+  assert.ok(rarestHits > 0);
+
+  const saved = parseStoryState({
+    v: 1,
+    stars: 4,
+    prizes: {
+      "silver-eagle": 1,
+      "proof-eagle": 2,
+      "ms70-eagle": 1,
+      "gold-eagle": 1,
+      "morgan-dollar": 1,
+      zippit: 1,
+    },
+    clawMisses: 0,
+  });
+  assert.equal(saved.prizes["silver-eagle"], 1);
+  assert.equal(saved.prizes["proof-eagle"], 2);
+  assert.equal(saved.prizes["ms70-eagle"], 1);
+  assert.equal(saved.prizes["gold-eagle"], 1);
+  assert.match(storyPrizeText(saved), /American Silver Eagle coin/);
+  assert.match(storyPrizeText(saved), /Proof American Silver Eagle ×2/);
+  assert.match(storyPrizeText(saved), /Graded MS-70 Silver Eagle/);
+
+  const win = new Window({ url: "http://localhost/" });
+  const previous = {
+    document: globalThis.document,
+    Node: globalThis.Node,
+  };
+  globalThis.document = win.document as unknown as Document;
+  globalThis.Node = win.Node as unknown as typeof Node;
+  try {
+    for (const id of [...SILVER_EAGLE_IDS, "gold-eagle", "morgan-dollar"]) {
+      const art = prizeArt(id);
+      assert.equal(art.tagName.toLowerCase(), "svg");
+      assert.ok(art.childNodes.length > 0, id);
+    }
+    assert.match(prizeArt("ms70-eagle").getAttribute("class") ?? "", /\bshiny\b/);
+    assert.match(prizeArt("reverse-proof-eagle").getAttribute("class") ?? "", /\bshiny\b/);
+    assert.match(prizeArt("gold-gilded-eagle").getAttribute("class") ?? "", /\bshiny\b/);
+    assert.match(prizeArt("rainbow-eagle").getAttribute("class") ?? "", /\bshiny\b/);
   } finally {
     globalThis.document = previous.document;
     globalThis.Node = previous.Node;

@@ -14,7 +14,7 @@ Games on the shelf today:
 - [State Scout](https://state-scout-l3c1.netlify.app) — states and capitals
 - Proof Picker — find the line that proves an answer, around age 9. Plays in Playroom.
 - Twin Texts — compare two short passages, around age 9. Plays in Playroom.
-- Story Sounds — reading and phonics, around age 6. Listen, then tap. Starter levels cover letter sounds through sight words. Harder Grade 1 levels for blends, silent-e, and heart words are open from the start. Every 8 questions, a claw machine bonus can win a prize for that child's shelf. Plays in Playroom.
+- Story Sounds — reading and phonics, around age 6. Listen, then tap. Starter levels cover letter sounds through sight words. Harder Grade 1 levels for blends, silent-e, heart words, vowel teams, and r-controlled vowels are open from the start. Every 8 questions, a claw machine bonus can win a prize for that child's shelf, including American Silver Eagle coins. Plays in Playroom.
 - Key Quest — typing practice for a reader around age 9. Plays in Playroom. A phone can tap the on-screen keys. A keyboard still works.
 - Ten Racer — addition and subtraction within 20, around age 6. Correct answers earn coins for a garage. Plays in Playroom. Read aloud uses the device's own voice. There is no timer.
 

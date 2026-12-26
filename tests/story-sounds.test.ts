@@ -52,6 +52,12 @@ test("a miss highlights the answer, and two strong rounds earn the letter badge"
     assert.match(page.textContent ?? "", /Harder levels/);
     assert.match(page.textContent ?? "", /Silent-e words/);
     assert.match(page.textContent ?? "", /Grade 1 heart words/);
+    assert.match(page.textContent ?? "", /Vowel teams/);
+    assert.match(page.textContent ?? "", /R-controlled vowels/);
+    const vowelLevel = [...page.querySelectorAll("button")].find((button) => button.textContent?.includes("Vowel teams"));
+    const rLevel = [...page.querySelectorAll("button")].find((button) => button.textContent?.includes("R-controlled vowels"));
+    assert.equal((vowelLevel as HTMLButtonElement | undefined)?.disabled, false);
+    assert.equal((rLevel as HTMLButtonElement | undefined)?.disabled, false);
 
     click(page, "Play");
     playRound(page, round, true);
