@@ -7,17 +7,23 @@ import {
   familyWords,
   heartWords,
   letterSounds,
+  rControlledNeighbors,
+  rControlledWords,
   rEndBlendWords,
   sightWords,
   silentEPairs,
   slBlendWords,
+  vowelTeamNeighbors,
+  vowelTeamWords,
   type BlendWord,
   type DigraphWord,
   type FamilyWord,
   type HeartWord,
   type LetterSound,
   type PictureWord,
+  type RControlledWord,
   type SilentEPair,
+  type VowelTeamWord,
   type WordFamily,
 } from "./story-content";
 
@@ -36,6 +42,8 @@ export const STORY_LEVELS = [
   { id: "r-ending-blends", title: "R and ending blends", badge: "Ending blend star", emoji: "🐸", blurb: "Hear a word. Tap the blend or the word." },
   { id: "silent-e", title: "Silent-e words", badge: "Silent-e star", emoji: "🪁", blurb: "Hear a word. Tap the silent-e word." },
   { id: "heart-words", title: "Grade 1 heart words", badge: "Heart word reader", emoji: "💛", blurb: "Hear a heart word. Tap the word." },
+  { id: "vowel-teams", title: "Vowel teams", badge: "Vowel team star", emoji: "🌧️", blurb: "Hear a word. Tap the vowel team or the word." },
+  { id: "r-controlled", title: "R-controlled vowels", badge: "Bossy r reader", emoji: "⭐", blurb: "Hear a word. Tap the r-controlled vowels or the word." },
 ] as const;
 
 export type LevelId = (typeof STORY_LEVELS)[number]["id"];
@@ -587,6 +595,65 @@ function buildHeart(random: () => number): StoryQuestion[] {
   });
 }
 
+function teamChoices(team: string, near: string[] | undefined, random: () => number): StoryChoice[] {
+  if (!near || near.length < 3) throw new Error(`Need close teams for ${team}`);
+  return fourChoices(team, near, random);
+}
+
+function buildVowelTeams(random: () => number): StoryQuestion[] {
+  return take(vowelTeamWords, ROUND_SIZE, random).map((item: VowelTeamWord, index) => {
+    if (index % 2 === 0) {
+      return {
+        id: `vowel-team-${item.id}`,
+        level: "vowel-teams" as const,
+        prompt: `${item.word}. Tap the vowel team.`,
+        caption: "Tap the vowel team",
+        emoji: item.emoji,
+        choices: teamChoices(item.team, vowelTeamNeighbors[item.team], random),
+        answerId: item.team,
+        tricky: item.team,
+      };
+    }
+    return {
+      id: `vowel-word-${item.id}`,
+      level: "vowel-teams" as const,
+      prompt: `${item.word}. Tap the word.`,
+      caption: "Tap the word",
+      emoji: item.emoji,
+      choices: fourChoices(item.word, item.near, random),
+      answerId: item.word,
+      tricky: item.word,
+    };
+  });
+}
+
+function buildRControlled(random: () => number): StoryQuestion[] {
+  return take(rControlledWords, ROUND_SIZE, random).map((item: RControlledWord, index) => {
+    if (index % 2 === 0) {
+      return {
+        id: `r-controlled-team-${item.id}`,
+        level: "r-controlled" as const,
+        prompt: `${item.word}. Tap the r-controlled vowels.`,
+        caption: "Tap the r-controlled vowels",
+        emoji: item.emoji,
+        choices: teamChoices(item.pattern, rControlledNeighbors[item.pattern], random),
+        answerId: item.pattern,
+        tricky: item.pattern,
+      };
+    }
+    return {
+      id: `r-controlled-word-${item.id}`,
+      level: "r-controlled" as const,
+      prompt: `${item.word}. Tap the word.`,
+      caption: "Tap the word",
+      emoji: item.emoji,
+      choices: fourChoices(item.word, item.near, random),
+      answerId: item.word,
+      tricky: item.word,
+    };
+  });
+}
+
 export function buildRound(level: LevelId, random: () => number = Math.random): StoryQuestion[] {
   if (level === "letter-sounds") return buildLetters(random);
   if (level === "beginning-sounds") return buildBeginning(random);
@@ -597,5 +664,7 @@ export function buildRound(level: LevelId, random: () => number = Math.random): 
   if (level === "sl-blends") return buildBlendLevel(level, slBlendWords, random);
   if (level === "r-ending-blends") return buildBlendLevel(level, rEndBlendWords, random);
   if (level === "silent-e") return buildSilentE(random);
-  return buildHeart(random);
+  if (level === "heart-words") return buildHeart(random);
+  if (level === "vowel-teams") return buildVowelTeams(random);
+  return buildRControlled(random);
 }

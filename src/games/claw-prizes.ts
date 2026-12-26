@@ -51,9 +51,25 @@ export const PRIZES: readonly PrizeDef[] = [
   { id: "pirate-chest", name: "Pirate treasure chest", kind: "treasure", rarity: "rare", weight: 1, blurb: "A wooden chest with gold bands. Rare!" },
   { id: "golden-chest", name: "Golden treasure chest", kind: "treasure", rarity: "shiny", weight: 1, blurb: "A golden chest that shines. Very rare!" },
   { id: "silver-eagle", name: "American Silver Eagle coin", kind: "treasure", rarity: "shiny", weight: 1, blurb: "A shiny silver coin with an eagle. Very rare!" },
+  { id: "proof-eagle", name: "Proof American Silver Eagle", kind: "treasure", rarity: "uncommon", weight: 3, blurb: "A mirror-shine silver eagle coin." },
+  { id: "mint-tube-eagle", name: "Silver Eagle Mint Tube", kind: "treasure", rarity: "uncommon", weight: 3, blurb: "A green-capped mint roll of Silver Eagles." },
+  { id: "morgan-dollar", name: "Morgan Silver Dollar", kind: "treasure", rarity: "uncommon", weight: 3, blurb: "A classic silver dollar with a lady on the front." },
+  { id: "rainbow-eagle", name: "Rainbow Toned Silver Eagle", kind: "treasure", rarity: "rare", weight: 2, blurb: "A shimmering iridescent silver eagle coin." },
+  { id: "gold-eagle", name: "American Gold Eagle coin", kind: "treasure", rarity: "rare", weight: 2, blurb: "A bright gold coin with an eagle." },
+  { id: "reverse-proof-eagle", name: "Reverse Proof Silver Eagle", kind: "treasure", rarity: "shiny", weight: 1, blurb: "A frosted silver coin with a bright eagle. Very rare!" },
+  { id: "gold-gilded-eagle", name: "Gold-Gilded Silver Eagle", kind: "treasure", rarity: "shiny", weight: 1, blurb: "A silver coin with a gold-highlighted eagle. Very rare!" },
+  { id: "ms70-eagle", name: "Graded MS-70 Silver Eagle", kind: "treasure", rarity: "shiny", weight: 1, blurb: "A silver eagle in a clear slab with a 70 grade. Very rare!" },
 ];
 
-const GLOW_IDS = new Set(["pirate-chest", "golden-chest", "silver-eagle"]);
+const GLOW_IDS = new Set([
+  "pirate-chest",
+  "golden-chest",
+  "silver-eagle",
+  "rainbow-eagle",
+  "reverse-proof-eagle",
+  "gold-gilded-eagle",
+  "ms70-eagle",
+]);
 
 const BY_ID = new Map(PRIZES.map((prize) => [prize.id, prize]));
 
@@ -72,10 +88,22 @@ export function rarityLabel(rarity: PrizeRarity): string {
   return "Common";
 }
 
-/** Rare treasure chests and the silver eagle glow so they stand out in the cabinet. */
+/** Rare treasure chests and special Silver Eagle coins glow so they stand out in the cabinet. */
 export function prizeGlows(prize: PrizeDef): boolean {
   return prize.rarity === "shiny" || GLOW_IDS.has(prize.id);
 }
+
+export const SILVER_EAGLE_IDS = [
+  "silver-eagle",
+  "proof-eagle",
+  "mint-tube-eagle",
+  "rainbow-eagle",
+  "reverse-proof-eagle",
+  "gold-gilded-eagle",
+  "ms70-eagle",
+] as const;
+
+export const RAREST_EAGLE_IDS = ["reverse-proof-eagle", "gold-gilded-eagle", "ms70-eagle"] as const;
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -113,6 +141,24 @@ function canvas(kids: Node[], glow: boolean): SVGSVGElement {
   const root = svg("svg", { viewBox: "0 0 80 80", class: glow ? "prize-art shiny" : "prize-art" }, glow ? [...kids, ...sparkles()] : kids);
   root.setAttribute("aria-hidden", "true");
   return root as SVGSVGElement;
+}
+
+function eagleMark(body: string, wing: string, beak = "#f2c14e"): Node[] {
+  return [
+    svg("path", { d: "M40 24 l4 8 h10 l-8 6 l3 10 l-9 -6 l-9 6 l3 -10 l-8 -6 h10 z", fill: body }),
+    svg("path", { d: "M22 46 q8 -10 18 -4 q-8 2 -10 10 z", fill: wing }),
+    svg("path", { d: "M58 46 q-8 -10 -18 -4 q8 2 10 10 z", fill: wing }),
+    svg("circle", { cx: "40", cy: "30", r: "3.2", fill: body }),
+    svg("path", { d: "M40 33 l3 2 h-6 z", fill: beak }),
+  ];
+}
+
+function coinBase(fill: string, rim: string, shine: string, shineOpacity = "0.7"): Node[] {
+  return [
+    svg("circle", { cx: "40", cy: "40", r: "26", fill, stroke: "#241c16", "stroke-width": "2.4" }),
+    svg("circle", { cx: "40", cy: "40", r: "21", fill: "none", stroke: rim, "stroke-width": "1.6" }),
+    svg("ellipse", { cx: "32", cy: "30", rx: "7", ry: "4", fill: shine, opacity: shineOpacity }),
+  ];
 }
 
 function gemCut(fill: string, light: string, dark: string): Node[] {
@@ -363,14 +409,79 @@ function drawPrize(id: string): Node[] {
       ];
     case "silver-eagle":
       return [
-        svg("circle", { cx: "40", cy: "40", r: "26", fill: "#d9dee6", stroke: "#241c16", "stroke-width": "2.4" }),
-        svg("circle", { cx: "40", cy: "40", r: "21", fill: "none", stroke: "#8e97a6", "stroke-width": "1.6" }),
-        svg("ellipse", { cx: "32", cy: "30", rx: "7", ry: "4", fill: "#fff", opacity: "0.7" }),
-        svg("path", { d: "M40 24 l4 8 h10 l-8 6 l3 10 l-9 -6 l-9 6 l3 -10 l-8 -6 h10 z", fill: "#6d7684" }),
-        svg("path", { d: "M22 46 q8 -10 18 -4 q-8 2 -10 10 z", fill: "#8e97a6" }),
-        svg("path", { d: "M58 46 q-8 -10 -18 -4 q8 2 10 10 z", fill: "#8e97a6" }),
-        svg("circle", { cx: "40", cy: "30", r: "3.2", fill: "#6d7684" }),
-        svg("path", { d: "M40 33 l3 2 h-6 z", fill: "#f2c14e" }),
+        ...coinBase("#d9dee6", "#8e97a6", "#fff"),
+        ...eagleMark("#6d7684", "#8e97a6"),
+      ];
+    case "proof-eagle":
+      return [
+        ...coinBase("#f7fbff", "#4d5968", "#ffffff", "1"),
+        svg("ellipse", { cx: "50", cy: "52", rx: "12", ry: "6", fill: "#ffffff", opacity: "0.7" }),
+        svg("path", { d: "M22 26 q12 -10 22 -2", fill: "none", stroke: "#ffffff", "stroke-width": "3", "stroke-linecap": "round" }),
+        svg("path", { d: "M26 54 q8 6 16 2", fill: "none", stroke: "#d7e6f5", "stroke-width": "2", "stroke-linecap": "round" }),
+        ...eagleMark("#2c3440", "#4a5563"),
+      ];
+    case "reverse-proof-eagle":
+      return [
+        ...coinBase("#7f8896", "#4f5866", "#aeb6c2", "0.25"),
+        svg("circle", { cx: "40", cy: "40", r: "19", fill: "#6f7886" }),
+        svg("circle", { cx: "40", cy: "40", r: "19", fill: "none", stroke: "#5c6572", "stroke-width": "1.2" }),
+        ...eagleMark("#ffffff", "#f4f7fb", "#ffe08a"),
+      ];
+    case "gold-gilded-eagle":
+      return [
+        ...coinBase("#e4e9f0", "#c9a227", "#fff"),
+        svg("circle", { cx: "40", cy: "40", r: "21", fill: "none", stroke: "#f2c14e", "stroke-width": "2" }),
+        ...eagleMark("#f2c14e", "#ffe08a", "#fff6c2"),
+        svg("path", { d: "M40 24 l4 8 h10 l-8 6 l3 10 l-9 -6 l-9 6 l3 -10 l-8 -6 h10 z", fill: "none", stroke: "#a56b00", "stroke-width": "0.8" }),
+      ];
+    case "ms70-eagle":
+      return [
+        svg("rect", { x: "14", y: "8", width: "52", height: "64", rx: "6", fill: "#d7f3ff", stroke: "#241c16", "stroke-width": "2" }),
+        svg("rect", { x: "18", y: "12", width: "44", height: "56", rx: "4", fill: "#eef9ff", stroke: "#8ec8e6", "stroke-width": "1.2" }),
+        svg("circle", { cx: "40", cy: "38", r: "18", fill: "#d9dee6", stroke: "#241c16", "stroke-width": "1.8" }),
+        svg("circle", { cx: "40", cy: "38", r: "14", fill: "none", stroke: "#8e97a6", "stroke-width": "1.2" }),
+        svg("path", { d: "M40 26 l3 6 h7 l-6 4 l2 7 l-6 -4 l-6 4 l2 -7 l-6 -4 h7 z", fill: "#6d7684" }),
+        svg("rect", { x: "24", y: "58", width: "32", height: "10", rx: "2", fill: "#1d4e89", stroke: "#241c16", "stroke-width": "1.2" }),
+        svg("text", { x: "40", y: "66", "text-anchor": "middle", "font-size": "8", "font-weight": "800", fill: "#fff6c2" }, [document.createTextNode("70")]),
+      ];
+    case "mint-tube-eagle":
+      return [
+        svg("rect", { x: "26", y: "18", width: "28", height: "48", rx: "8", fill: "#d9dee6", stroke: "#241c16", "stroke-width": "2" }),
+        svg("ellipse", { cx: "40", cy: "18", rx: "14", ry: "6", fill: "#2f8f4e", stroke: "#241c16", "stroke-width": "2" }),
+        svg("ellipse", { cx: "40", cy: "66", rx: "14", ry: "6", fill: "#c5ccd6", stroke: "#241c16", "stroke-width": "2" }),
+        svg("path", { d: "M28 30 h24 M28 40 h24 M28 50 h24", stroke: "#8e97a6", "stroke-width": "1.4" }),
+        svg("circle", { cx: "40", cy: "40", r: "8", fill: "#eef3f8", stroke: "#241c16", "stroke-width": "1.4" }),
+        svg("path", { d: "M40 35 l2 4 h5 l-4 3 l1 5 l-4 -3 l-4 3 l1 -5 l-4 -3 h5 z", fill: "#6d7684" }),
+      ];
+    case "rainbow-eagle":
+      return [
+        svg("defs", {}, [
+          svg("linearGradient", { id: "rainbow-tone", x1: "0", y1: "0", x2: "1", y2: "1" }, [
+            svg("stop", { offset: "0%", "stop-color": "#ff8bd2" }),
+            svg("stop", { offset: "28%", "stop-color": "#ffe56a" }),
+            svg("stop", { offset: "52%", "stop-color": "#7ad0ff" }),
+            svg("stop", { offset: "76%", "stop-color": "#8eefb4" }),
+            svg("stop", { offset: "100%", "stop-color": "#d2b6ff" }),
+          ]),
+        ]),
+        svg("circle", { cx: "40", cy: "40", r: "26", fill: "url(#rainbow-tone)", stroke: "#241c16", "stroke-width": "2.4" }),
+        svg("circle", { cx: "40", cy: "40", r: "21", fill: "none", stroke: "#fff6c2", "stroke-width": "1.6" }),
+        svg("ellipse", { cx: "32", cy: "30", rx: "7", ry: "4", fill: "#fff", opacity: "0.75" }),
+        ...eagleMark("#4d5a78", "#6b7aa0"),
+      ];
+    case "gold-eagle":
+      return [
+        ...coinBase("#f2c14e", "#c4922a", "#fff6c2", "0.85"),
+        ...eagleMark("#8a5a12", "#a56b00", "#fff6c2"),
+      ];
+    case "morgan-dollar":
+      return [
+        ...coinBase("#d5dbe3", "#7d8794", "#fff", "0.65"),
+        svg("ellipse", { cx: "36", cy: "38", rx: "10", ry: "12", fill: "#8e97a6" }),
+        svg("path", { d: "M28 34 q6 -14 16 -4 q2 4 -1 8 q-8 2 -12 -1 z", fill: "#5c6572" }),
+        svg("circle", { cx: "40", cy: "36", r: "2.2", fill: "#d5dbe3" }),
+        svg("path", { d: "M30 50 q10 8 22 1", fill: "none", stroke: "#5c6572", "stroke-width": "2.2", "stroke-linecap": "round" }),
+        svg("path", { d: "M22 26 l4 1 M56 24 l-3 3 M58 50 l-4 2 M24 54 l4 -1", stroke: "#6d7684", "stroke-width": "1.5", "stroke-linecap": "round" }),
       ];
     default:
       return drawPrize("star");

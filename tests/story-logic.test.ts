@@ -123,6 +123,17 @@ function assertQuestion(question: StoryQuestion, level: LevelId): void {
     assert.equal(question.answerId, question.tricky);
     assert.equal(question.choices.every((choice) => /^[a-z]+$/.test(choice.id)), true);
   }
+  if (level === "vowel-teams" || level === "r-controlled") {
+    assert.equal(question.choices.length, 4);
+    if (question.caption.includes("vowel")) {
+      assert.equal(question.answerId, question.tricky);
+      assert.equal(question.choices.every((choice) => choice.id.length >= 2 && choice.id.length <= 3), true);
+    } else {
+      assert.equal(question.answerId, question.tricky);
+      assert.equal(question.prompt.startsWith(`${question.answerId}.`), true);
+      assert.equal(question.choices.every((choice) => /^[a-z]+$/.test(choice.id)), true);
+    }
+  }
 }
 
 test("levels unlock in order and a badge sticks after two strong rounds", () => {
@@ -133,7 +144,7 @@ test("levels unlock in order and a badge sticks after two strong rounds", () => 
   assert.equal(isLevelOpen(state, "beginning-sounds"), false);
   assert.equal(isLevelOpen(state, "sight-words"), false);
   assert.equal(STARTER_LEVEL_COUNT, 6);
-  assert.equal(STORY_LEVELS.length, 10);
+  assert.equal(STORY_LEVELS.length, 12);
   for (const id of HARDER_LEVEL_IDS) {
     assert.equal(isLevelOpen(state, id), true, id);
     assert.equal(isHarderLevel(id), true, id);
@@ -173,8 +184,8 @@ test("levels unlock in order and a badge sticks after two strong rounds", () => 
   assert.ok(storyBadges(state).includes("Story star"));
   for (const badge of storyBadges(state)) assert.ok(badge.length <= 40);
   assert.ok(levelLabel(state).length <= 40);
-  assert.equal(currentLevel(state), "heart-words");
-  assert.equal(levelLabel(state), "10 · Grade 1 heart words");
+  assert.equal(currentLevel(state), "r-controlled");
+  assert.equal(levelLabel(state), "12 · R-controlled vowels");
 });
 
 test("harder levels stay open, keep four close choices, and old saves still load", () => {
@@ -182,6 +193,8 @@ test("harder levels stay open, keep four close choices, and old saves still load
   assert.equal(isLevelOpen(empty, "sl-blends"), true);
   assert.equal(isLevelOpen(empty, "silent-e"), true);
   assert.equal(isLevelOpen(empty, "heart-words"), true);
+  assert.equal(isLevelOpen(empty, "vowel-teams"), true);
+  assert.equal(isLevelOpen(empty, "r-controlled"), true);
   assert.equal(isLevelOpen(empty, "beginning-sounds"), false);
 
   const sl = buildRound("sl-blends", mulberry32(5));
@@ -206,6 +219,29 @@ test("harder levels stay open, keep four close choices, and old saves still load
   if (could) {
     const labels = could.choices.map((choice) => choice.id);
     assert.ok(labels.includes("would") || labels.includes("should") || labels.includes("cold"));
+  }
+
+  const vowels = buildRound("vowel-teams", mulberry32(4));
+  assert.equal(vowels.some((question) => question.caption === "Tap the vowel team"), true);
+  assert.equal(vowels.some((question) => question.caption === "Tap the word"), true);
+  const rain = vowels.find((question) => question.answerId === "rain" || question.choices.some((choice) => choice.id === "rain"));
+  if (rain && rain.caption === "Tap the word") {
+    const labels = rain.choices.map((choice) => choice.id);
+    assert.ok(labels.includes("ran") || labels.includes("rane") || labels.includes("ray"));
+  }
+  const teamQuestion = vowels.find((question) => question.caption === "Tap the vowel team");
+  if (teamQuestion) {
+    assert.equal(teamQuestion.choices.length, 4);
+    assert.ok(teamQuestion.choices.some((choice) => choice.id === teamQuestion.answerId));
+  }
+
+  const rVowels = buildRound("r-controlled", mulberry32(6));
+  assert.equal(rVowels.some((question) => question.caption === "Tap the r-controlled vowels"), true);
+  assert.equal(rVowels.some((question) => question.caption === "Tap the word"), true);
+  const star = rVowels.find((question) => question.answerId === "star");
+  if (star) {
+    const labels = star.choices.map((choice) => choice.id);
+    assert.ok(labels.includes("stir") || labels.includes("store") || labels.includes("stare"));
   }
 
   const old = parseStoryState({
@@ -239,6 +275,22 @@ test("harder levels stay open, keep four close choices, and old saves still load
   assert.equal(next.prizes["silver-eagle"], 1);
   assert.equal(next.prizes["pirate-chest"], 1);
   assert.equal(next.prizes.zippit, 2);
+
+  const later = parseStoryState({
+    ...next,
+    skills: { ...next.skills, "vowel-teams": { correct: 7, asked: 8 }, "r-controlled": { correct: 8, asked: 8 } },
+    rounds: [...next.rounds, { level: "vowel-teams", correct: 7, asked: 8 }],
+    mastered: [...next.mastered, "heart-words"],
+    prizes: { ...next.prizes, "proof-eagle": 1, "ms70-eagle": 1, "mint-tube-eagle": 2 },
+  });
+  assert.equal(later.skills["vowel-teams"]?.correct, 7);
+  assert.equal(later.skills["r-controlled"]?.asked, 8);
+  assert.equal(later.mastered.includes("heart-words"), true);
+  assert.equal(later.prizes["silver-eagle"], 1);
+  assert.equal(later.prizes["proof-eagle"], 1);
+  assert.equal(later.prizes["ms70-eagle"], 1);
+  assert.equal(later.prizes["mint-tube-eagle"], 2);
+  assert.equal(later.prizes.zippit, 2);
 });
 
 test("a miss is tricky until a later success, and it never ends the round", () => {
