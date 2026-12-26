@@ -1,28 +1,37 @@
 import { isPrizeId, prizeById } from "./claw-prizes";
 import {
+  affixWords,
   beginningWords,
   blendNeighbors,
   cvcWords,
   digraphWords,
+  diphthongNeighbors,
+  diphthongWords,
+  endingNeighbors,
   familyWords,
   heartWords,
   letterSounds,
+  prefixNeighbors,
   rControlledNeighbors,
   rControlledWords,
   rEndBlendWords,
   sightWords,
   silentEPairs,
   slBlendWords,
+  twoSyllableWords,
   vowelTeamNeighbors,
   vowelTeamWords,
+  type AffixWord,
   type BlendWord,
   type DigraphWord,
+  type DiphthongWord,
   type FamilyWord,
   type HeartWord,
   type LetterSound,
   type PictureWord,
   type RControlledWord,
   type SilentEPair,
+  type TwoSyllableWord,
   type VowelTeamWord,
   type WordFamily,
 } from "./story-content";
@@ -44,11 +53,14 @@ export const STORY_LEVELS = [
   { id: "heart-words", title: "Grade 1 heart words", badge: "Heart word reader", emoji: "💛", blurb: "Hear a heart word. Tap the word." },
   { id: "vowel-teams", title: "Vowel teams", badge: "Vowel team star", emoji: "🌧️", blurb: "Hear a word. Tap the vowel team or the word." },
   { id: "r-controlled", title: "R-controlled vowels", badge: "Bossy r reader", emoji: "⭐", blurb: "Hear a word. Tap the r-controlled vowels or the word." },
+  { id: "diphthongs", title: "Diphthongs & vowel pairs", badge: "Vowel pair star", emoji: "🪙", blurb: "Hear a word. Tap the vowel pair or the word." },
+  { id: "two-syllable", title: "Two-syllable words", badge: "Two-syllable reader", emoji: "🐰", blurb: "Hear a two-syllable word. Tap the word." },
+  { id: "word-endings", title: "Word endings & prefixes", badge: "Ending and prefix star", emoji: "🔓", blurb: "Hear a word. Tap the ending, prefix, or word." },
 ] as const;
 
 export type LevelId = (typeof STORY_LEVELS)[number]["id"];
 
-/** Levels 1–6 stay in order. The Grade 1 levels after that are open from the start. */
+/** Levels 1–6 stay in order. The harder levels after that are open from the start. */
 export const STARTER_LEVEL_COUNT = 6;
 
 export const HARDER_LEVEL_IDS: LevelId[] = STORY_LEVELS.slice(STARTER_LEVEL_COUNT).map((level) => level.id);
@@ -500,6 +512,21 @@ function wordChoice(word: string): StoryChoice {
   return { id: word, label: word, say: word };
 }
 
+function patternChoice(id: string): StoryChoice {
+  return { id, label: id, say: id.replace(/-/g, "") };
+}
+
+function fourPatternChoices(answer: string, near: string[], random: () => number): StoryChoice[] {
+  const picked = [answer];
+  for (const item of shuffle(near, random)) {
+    if (picked.includes(item)) continue;
+    picked.push(item);
+    if (picked.length === 4) break;
+  }
+  if (picked.length < 4) throw new Error(`Need four choices for ${answer}`);
+  return shuffle(picked, random).map(patternChoice);
+}
+
 function fourChoices(answer: string, near: string[], random: () => number): StoryChoice[] {
   const picked = [answer];
   for (const item of shuffle(near, random)) {
@@ -654,6 +681,95 @@ function buildRControlled(random: () => number): StoryQuestion[] {
   });
 }
 
+function buildDiphthongs(random: () => number): StoryQuestion[] {
+  return take(diphthongWords, ROUND_SIZE, random).map((item: DiphthongWord, index) => {
+    if (index % 2 === 0) {
+      return {
+        id: `diphthong-pair-${item.id}`,
+        level: "diphthongs" as const,
+        prompt: `${item.word}. Tap the vowel pair.`,
+        caption: "Tap the vowel pair",
+        emoji: item.emoji,
+        choices: teamChoices(item.pair, diphthongNeighbors[item.pair], random),
+        answerId: item.pair,
+        tricky: item.pair,
+      };
+    }
+    return {
+      id: `diphthong-word-${item.id}`,
+      level: "diphthongs" as const,
+      prompt: `${item.word}. Tap the word.`,
+      caption: "Tap the word",
+      emoji: item.emoji,
+      choices: fourChoices(item.word, item.near, random),
+      answerId: item.word,
+      tricky: item.word,
+    };
+  });
+}
+
+function buildTwoSyllable(random: () => number): StoryQuestion[] {
+  return take(twoSyllableWords, ROUND_SIZE, random).map((item: TwoSyllableWord, index) => {
+    const sentence = index % 2 === 1;
+    return {
+      id: `two-syllable-${item.id}`,
+      level: "two-syllable" as const,
+      prompt: sentence ? `${item.sentence} Tap the word you heard.` : `${item.word}. Tap the word.`,
+      caption: sentence ? "Choose the word you heard" : "Tap the word",
+      emoji: item.emoji,
+      choices: fourChoices(item.word, item.near, random),
+      answerId: item.word,
+      tricky: item.word,
+    };
+  });
+}
+
+function isPrefix(affix: AffixWord["affix"]): affix is "un-" | "re-" {
+  return affix === "un-" || affix === "re-";
+}
+
+function buildWordEndings(random: () => number): StoryQuestion[] {
+  return take(affixWords, ROUND_SIZE, random).map((item: AffixWord, index) => {
+    const mode = index % 3;
+    if (mode === 0) {
+      return {
+        id: `affix-word-${item.id}`,
+        level: "word-endings" as const,
+        prompt: `${item.word}. Tap the word.`,
+        caption: "Tap the word",
+        emoji: item.emoji,
+        choices: fourChoices(item.word, item.near, random),
+        answerId: item.word,
+        tricky: item.word,
+      };
+    }
+    if (mode === 1) {
+      const prefix = isPrefix(item.affix);
+      const near = isPrefix(item.affix) ? prefixNeighbors[item.affix] : endingNeighbors[item.affix];
+      return {
+        id: `affix-form-${item.id}`,
+        level: "word-endings" as const,
+        prompt: prefix ? `${item.word}. Tap the prefix.` : `${item.word}. Tap the ending.`,
+        caption: prefix ? "Tap the prefix" : "Tap the ending",
+        emoji: item.emoji,
+        choices: fourPatternChoices(item.affix, near, random),
+        answerId: item.affix,
+        tricky: item.affix,
+      };
+    }
+    return {
+      id: `affix-meaning-${item.id}`,
+      level: "word-endings" as const,
+      prompt: `${item.meaning} Tap the word.`,
+      caption: "Tap the word that matches",
+      emoji: item.emoji,
+      choices: fourChoices(item.word, item.near, random),
+      answerId: item.word,
+      tricky: item.word,
+    };
+  });
+}
+
 export function buildRound(level: LevelId, random: () => number = Math.random): StoryQuestion[] {
   if (level === "letter-sounds") return buildLetters(random);
   if (level === "beginning-sounds") return buildBeginning(random);
@@ -666,5 +782,8 @@ export function buildRound(level: LevelId, random: () => number = Math.random): 
   if (level === "silent-e") return buildSilentE(random);
   if (level === "heart-words") return buildHeart(random);
   if (level === "vowel-teams") return buildVowelTeams(random);
-  return buildRControlled(random);
+  if (level === "r-controlled") return buildRControlled(random);
+  if (level === "diphthongs") return buildDiphthongs(random);
+  if (level === "two-syllable") return buildTwoSyllable(random);
+  return buildWordEndings(random);
 }

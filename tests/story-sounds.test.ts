@@ -54,10 +54,19 @@ test("a miss highlights the answer, and two strong rounds earn the letter badge"
     assert.match(page.textContent ?? "", /Grade 1 heart words/);
     assert.match(page.textContent ?? "", /Vowel teams/);
     assert.match(page.textContent ?? "", /R-controlled vowels/);
+    assert.match(page.textContent ?? "", /Diphthongs & vowel pairs/);
+    assert.match(page.textContent ?? "", /Two-syllable words/);
+    assert.match(page.textContent ?? "", /Word endings & prefixes/);
     const vowelLevel = [...page.querySelectorAll("button")].find((button) => button.textContent?.includes("Vowel teams"));
     const rLevel = [...page.querySelectorAll("button")].find((button) => button.textContent?.includes("R-controlled vowels"));
+    const diphthongLevel = [...page.querySelectorAll("button")].find((button) => button.textContent?.includes("Diphthongs & vowel pairs"));
+    const syllableLevel = [...page.querySelectorAll("button")].find((button) => button.textContent?.includes("Two-syllable words"));
+    const endingLevel = [...page.querySelectorAll("button")].find((button) => button.textContent?.includes("Word endings & prefixes"));
     assert.equal((vowelLevel as HTMLButtonElement | undefined)?.disabled, false);
     assert.equal((rLevel as HTMLButtonElement | undefined)?.disabled, false);
+    assert.equal((diphthongLevel as HTMLButtonElement | undefined)?.disabled, false);
+    assert.equal((syllableLevel as HTMLButtonElement | undefined)?.disabled, false);
+    assert.equal((endingLevel as HTMLButtonElement | undefined)?.disabled, false);
 
     click(page, "Play");
     playRound(page, round, true);
