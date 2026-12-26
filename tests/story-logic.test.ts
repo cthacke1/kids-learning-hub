@@ -134,6 +134,36 @@ function assertQuestion(question: StoryQuestion, level: LevelId): void {
       assert.equal(question.choices.every((choice) => /^[a-z]+$/.test(choice.id)), true);
     }
   }
+  if (level === "diphthongs") {
+    assert.equal(question.choices.length, 4);
+    if (question.caption === "Tap the vowel pair") {
+      assert.equal(question.answerId, question.tricky);
+      assert.equal(question.choices.every((choice) => choice.id.length === 2), true);
+    } else {
+      assert.equal(question.answerId, question.tricky);
+      assert.equal(question.prompt.startsWith(`${question.answerId}.`), true);
+      assert.equal(question.choices.every((choice) => /^[a-z]+$/.test(choice.id)), true);
+    }
+  }
+  if (level === "two-syllable") {
+    assert.equal(question.choices.length, 4);
+    assert.equal(question.answerId, question.tricky);
+    assert.equal(question.choices.every((choice) => /^[a-z]+$/.test(choice.id)), true);
+    assert.equal(question.prompt.toLowerCase().includes(question.answerId), true);
+  }
+  if (level === "word-endings") {
+    assert.equal(question.choices.length, 4);
+    if (question.caption === "Tap the ending" || question.caption === "Tap the prefix") {
+      assert.equal(question.answerId, question.tricky);
+      assert.equal(question.choices.every((choice) => /^-?[a-z]+-?$/.test(choice.id)), true);
+    } else {
+      assert.equal(question.answerId, question.tricky);
+      assert.equal(question.choices.every((choice) => /^[a-z]+$/.test(choice.id)), true);
+      if (question.caption === "Tap the word that matches") {
+        assert.equal(question.prompt.toLowerCase().includes(question.answerId), false);
+      }
+    }
+  }
 }
 
 test("levels unlock in order and a badge sticks after two strong rounds", () => {
@@ -144,7 +174,7 @@ test("levels unlock in order and a badge sticks after two strong rounds", () => 
   assert.equal(isLevelOpen(state, "beginning-sounds"), false);
   assert.equal(isLevelOpen(state, "sight-words"), false);
   assert.equal(STARTER_LEVEL_COUNT, 6);
-  assert.equal(STORY_LEVELS.length, 12);
+  assert.equal(STORY_LEVELS.length, 15);
   for (const id of HARDER_LEVEL_IDS) {
     assert.equal(isLevelOpen(state, id), true, id);
     assert.equal(isHarderLevel(id), true, id);
@@ -184,8 +214,8 @@ test("levels unlock in order and a badge sticks after two strong rounds", () => 
   assert.ok(storyBadges(state).includes("Story star"));
   for (const badge of storyBadges(state)) assert.ok(badge.length <= 40);
   assert.ok(levelLabel(state).length <= 40);
-  assert.equal(currentLevel(state), "r-controlled");
-  assert.equal(levelLabel(state), "12 · R-controlled vowels");
+  assert.equal(currentLevel(state), "word-endings");
+  assert.equal(levelLabel(state), "15 · Word endings & prefixes");
 });
 
 test("harder levels stay open, keep four close choices, and old saves still load", () => {
@@ -195,6 +225,9 @@ test("harder levels stay open, keep four close choices, and old saves still load
   assert.equal(isLevelOpen(empty, "heart-words"), true);
   assert.equal(isLevelOpen(empty, "vowel-teams"), true);
   assert.equal(isLevelOpen(empty, "r-controlled"), true);
+  assert.equal(isLevelOpen(empty, "diphthongs"), true);
+  assert.equal(isLevelOpen(empty, "two-syllable"), true);
+  assert.equal(isLevelOpen(empty, "word-endings"), true);
   assert.equal(isLevelOpen(empty, "beginning-sounds"), false);
 
   const sl = buildRound("sl-blends", mulberry32(5));
@@ -244,6 +277,39 @@ test("harder levels stay open, keep four close choices, and old saves still load
     assert.ok(labels.includes("stir") || labels.includes("store") || labels.includes("stare"));
   }
 
+  const diphthongs = buildRound("diphthongs", mulberry32(8));
+  assert.equal(diphthongs.some((question) => question.caption === "Tap the vowel pair"), true);
+  assert.equal(diphthongs.some((question) => question.caption === "Tap the word"), true);
+  const coin = diphthongs.find((question) => question.answerId === "coin");
+  if (coin) {
+    const labels = coin.choices.map((choice) => choice.id);
+    assert.ok(labels.includes("cone") || labels.includes("corn") || labels.includes("can"));
+  }
+  const pairQuestion = diphthongs.find((question) => question.caption === "Tap the vowel pair");
+  if (pairQuestion) {
+    assert.equal(pairQuestion.choices.length, 4);
+    assert.ok(pairQuestion.choices.some((choice) => choice.id === pairQuestion.answerId));
+  }
+
+  const syllables = buildRound("two-syllable", mulberry32(10));
+  assert.equal(syllables.some((question) => question.caption === "Tap the word"), true);
+  assert.equal(syllables.some((question) => question.caption === "Choose the word you heard"), true);
+  const napkin = syllables.find((question) => question.answerId === "napkin");
+  if (napkin) {
+    const labels = napkin.choices.map((choice) => choice.id);
+    assert.ok(labels.includes("napkit") || labels.includes("nakpin") || labels.includes("napking"));
+  }
+
+  const endings = buildRound("word-endings", mulberry32(12));
+  assert.equal(endings.some((question) => question.caption === "Tap the word"), true);
+  assert.equal(endings.some((question) => question.caption === "Tap the ending" || question.caption === "Tap the prefix"), true);
+  assert.equal(endings.some((question) => question.caption === "Tap the word that matches"), true);
+  const jumped = endings.find((question) => question.answerId === "jumped");
+  if (jumped) {
+    const labels = jumped.choices.map((choice) => choice.id);
+    assert.ok(labels.includes("jumpt") || labels.includes("jumping") || labels.includes("jumper"));
+  }
+
   const old = parseStoryState({
     v: 1,
     stars: 12,
@@ -291,6 +357,83 @@ test("harder levels stay open, keep four close choices, and old saves still load
   assert.equal(later.prizes["ms70-eagle"], 1);
   assert.equal(later.prizes["mint-tube-eagle"], 2);
   assert.equal(later.prizes.zippit, 2);
+
+  const twelve = parseStoryState({
+    v: 1,
+    stars: 40,
+    skills: {
+      "letter-sounds": { correct: 16, asked: 16 },
+      "vowel-teams": { correct: 8, asked: 8 },
+      "r-controlled": { correct: 8, asked: 8 },
+    },
+    misses: { rain: 1, star: 2 },
+    rounds: [
+      { level: "vowel-teams", correct: 8, asked: 8 },
+      { level: "r-controlled", correct: 7, asked: 8 },
+    ],
+    mastered: ["letter-sounds", "vowel-teams", "r-controlled"],
+    prizes: { "silver-eagle": 1, zippit: 2 },
+    clawMisses: 0,
+  });
+  assert.equal(twelve.stars, 40);
+  assert.equal(twelve.skills["vowel-teams"]?.correct, 8);
+  assert.equal(twelve.skills["r-controlled"]?.asked, 8);
+  assert.equal(twelve.skills["diphthongs"], undefined);
+  assert.equal(twelve.mastered.includes("r-controlled"), true);
+  assert.equal(twelve.prizes["silver-eagle"], 1);
+  assert.equal(isLevelOpen(twelve, "diphthongs"), true);
+  assert.equal(isLevelOpen(twelve, "two-syllable"), true);
+  assert.equal(isLevelOpen(twelve, "word-endings"), true);
+
+  const bridge = parseStoryState({
+    ...twelve,
+    skills: {
+      ...twelve.skills,
+      diphthongs: { correct: 7, asked: 8 },
+      "two-syllable": { correct: 8, asked: 8 },
+      "word-endings": { correct: 6, asked: 8 },
+    },
+    rounds: [...twelve.rounds, { level: "diphthongs", correct: 7, asked: 8 }],
+    mastered: [...twelve.mastered, "diphthongs"],
+    misses: { ...twelve.misses, coin: 1, napkin: 2, "-ed": 1 },
+  });
+  assert.equal(bridge.skills.diphthongs?.correct, 7);
+  assert.equal(bridge.skills["two-syllable"]?.asked, 8);
+  assert.equal(bridge.skills["word-endings"]?.correct, 6);
+  assert.equal(bridge.mastered.includes("diphthongs"), true);
+  assert.equal(bridge.prizes["silver-eagle"], 1);
+  assert.equal(bridge.tricky.includes("napkin"), true);
+  assert.equal(bridge.tricky.includes("-ed"), true);
+});
+
+test("new harder levels draw from a pool larger than one round", () => {
+  const seen = {
+    diphthongs: new Set<string>(),
+    "two-syllable": new Set<string>(),
+    "word-endings": new Set<string>(),
+  };
+  for (let seed = 1; seed <= 24; seed += 1) {
+    for (const level of ["diphthongs", "two-syllable", "word-endings"] as const) {
+      const round = buildRound(level, mulberry32(seed));
+      assert.equal(round.length, ROUND_SIZE);
+      assert.equal(new Set(round.map((question) => question.id)).size, round.length);
+      for (const question of round) {
+        seen[level].add(question.id);
+        assert.equal(question.choices.length, 4);
+        const labels = question.choices.map((choice) => choice.id);
+        assert.equal(new Set(labels).size, 4);
+        assert.ok(labels.includes(question.answerId));
+        const distractors = labels.filter((id) => id !== question.answerId);
+        assert.equal(distractors.length, 3);
+        for (const distractor of distractors) {
+          assert.notEqual(distractor, question.answerId);
+        }
+      }
+    }
+  }
+  assert.ok(seen.diphthongs.size >= 12, `diphthongs pool ${seen.diphthongs.size}`);
+  assert.ok(seen["two-syllable"].size >= 12, `two-syllable pool ${seen["two-syllable"].size}`);
+  assert.ok(seen["word-endings"].size >= 12, `word-endings pool ${seen["word-endings"].size}`);
 });
 
 test("a miss is tricky until a later success, and it never ends the round", () => {

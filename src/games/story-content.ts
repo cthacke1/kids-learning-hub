@@ -560,3 +560,150 @@ export const rControlledNeighbors: Record<RControlled, string[]> = {
   ir: ["er", "ur", "ar"],
   ur: ["er", "ir", "or"],
 };
+
+export type Diphthong = "oi" | "oy" | "ou" | "ow" | "oo" | "aw" | "au";
+
+export type DiphthongWord = {
+  id: string;
+  word: string;
+  emoji: string;
+  pair: Diphthong;
+  /** Close phonics spellings used as tap-the-word distractors. */
+  near: string[];
+};
+
+export type SyllableKind = "closed" | "open" | "silent-e" | "compound";
+
+export type TwoSyllableWord = {
+  id: string;
+  word: string;
+  emoji: string;
+  kind: SyllableKind;
+  sentence: string;
+  /** Close two-syllable spellings used as tap-the-word distractors. */
+  near: string[];
+};
+
+export type Affix = "-ed" | "-ing" | "-es" | "-er" | "un-" | "re-";
+
+export type AffixWord = {
+  id: string;
+  word: string;
+  emoji: string;
+  affix: Affix;
+  meaning: string;
+  /** Close form and spelling distractors. */
+  near: string[];
+};
+
+/**
+ * Late Grade 1 diphthongs and vowel pairs: oi/oy, ou/ow, oo, aw/au.
+ * Each line has close phonics spellings.
+ */
+export const diphthongWords: DiphthongWord[] = [
+  { id: "coin", word: "coin", emoji: "🪙", pair: "oi", near: ["cone", "corn", "can"] },
+  { id: "boil", word: "boil", emoji: "♨️", pair: "oi", near: ["ball", "bowl", "bill"] },
+  { id: "soil", word: "soil", emoji: "🪴", pair: "oi", near: ["sail", "seal", "soul"] },
+  { id: "point", word: "point", emoji: "👉", pair: "oi", near: ["paint", "pint", "pant"] },
+  { id: "oil", word: "oil", emoji: "🛢️", pair: "oi", near: ["owl", "all", "ill"] },
+  { id: "toy", word: "toy", emoji: "🧸", pair: "oy", near: ["toe", "tow", "tea"] },
+  { id: "boy", word: "boy", emoji: "👦", pair: "oy", near: ["bay", "bow", "buy"] },
+  { id: "joy", word: "joy", emoji: "😄", pair: "oy", near: ["jay", "jaw", "jog"] },
+  { id: "cloud", word: "cloud", emoji: "☁️", pair: "ou", near: ["clown", "clod", "claw"] },
+  { id: "house", word: "house", emoji: "🏠", pair: "ou", near: ["hose", "horse", "huss"] },
+  { id: "mouse", word: "mouse", emoji: "🐭", pair: "ou", near: ["moose", "moss", "muse"] },
+  { id: "shout", word: "shout", emoji: "📣", pair: "ou", near: ["shot", "short", "shut"] },
+  { id: "cow", word: "cow", emoji: "🐮", pair: "ow", near: ["coat", "caw", "coe"] },
+  { id: "owl", word: "owl", emoji: "🦉", pair: "ow", near: ["oil", "all", "awl"] },
+  { id: "crown", word: "crown", emoji: "👑", pair: "ow", near: ["cron", "crane", "clown"] },
+  { id: "brown", word: "brown", emoji: "🟤", pair: "ow", near: ["bran", "brawn", "blown"] },
+  { id: "moon", word: "moon", emoji: "🌙", pair: "oo", near: ["moan", "mane", "man"] },
+  { id: "spoon", word: "spoon", emoji: "🥄", pair: "oo", near: ["spon", "spawn", "spun"] },
+  { id: "book", word: "book", emoji: "📖", pair: "oo", near: ["bake", "buck", "beak"] },
+  { id: "look", word: "look", emoji: "👀", pair: "oo", near: ["lake", "luck", "leak"] },
+  { id: "hawk", word: "hawk", emoji: "🦅", pair: "aw", near: ["hook", "hark", "hack"] },
+  { id: "straw", word: "straw", emoji: "🥤", pair: "aw", near: ["strow", "stray", "stew"] },
+  { id: "lawn", word: "lawn", emoji: "🌱", pair: "aw", near: ["loan", "lain", "loin"] },
+  { id: "claw", word: "claw", emoji: "🦞", pair: "aw", near: ["clay", "clue", "clow"] },
+  { id: "launch", word: "launch", emoji: "🚀", pair: "au", near: ["lanch", "lunch", "lounch"] },
+  { id: "sauce", word: "sauce", emoji: "🥫", pair: "au", near: ["sause", "sace", "source"] },
+  { id: "haul", word: "haul", emoji: "🚚", pair: "au", near: ["hall", "hail", "hole"] },
+];
+
+/** Close vowel pairs a child might mix up with the target pair. */
+export const diphthongNeighbors: Record<Diphthong, string[]> = {
+  oi: ["oy", "ou", "aw"],
+  oy: ["oi", "ow", "ay"],
+  ou: ["ow", "oo", "oi"],
+  ow: ["ou", "oa", "aw"],
+  oo: ["ou", "oa", "aw"],
+  aw: ["au", "ow", "ou"],
+  au: ["aw", "ou", "oa"],
+};
+
+/**
+ * Late Grade 1 two-syllable words: closed, open, silent-e, and compound.
+ * Each line has close spellings that change one syllable, vowel, or consonant.
+ */
+export const twoSyllableWords: TwoSyllableWord[] = [
+  { id: "sunset", word: "sunset", emoji: "🌅", kind: "compound", sentence: "The sunset is pink.", near: ["sunsit", "sunsat", "sunsett"] },
+  { id: "rabbit", word: "rabbit", emoji: "🐰", kind: "closed", sentence: "The rabbit can hop.", near: ["rabit", "rabbitt", "rabbot"] },
+  { id: "napkin", word: "napkin", emoji: "🧻", kind: "closed", sentence: "The napkin is on the table.", near: ["napkit", "nakpin", "napking"] },
+  { id: "basket", word: "basket", emoji: "🧺", kind: "closed", sentence: "The basket is full.", near: ["baskit", "bashet", "backset"] },
+  { id: "magnet", word: "magnet", emoji: "🧲", kind: "closed", sentence: "The magnet can stick.", near: ["magnit", "magnot", "magent"] },
+  { id: "picnic", word: "picnic", emoji: "🧺", kind: "closed", sentence: "We had a picnic.", near: ["picnik", "picknic", "picnac"] },
+  { id: "cupcake", word: "cupcake", emoji: "🧁", kind: "compound", sentence: "The cupcake is sweet.", near: ["cupbake", "capcake", "cubcake"] },
+  { id: "pancake", word: "pancake", emoji: "🥞", kind: "compound", sentence: "The pancake is warm.", near: ["pancack", "pancike", "panbake"] },
+  { id: "robot", word: "robot", emoji: "🤖", kind: "open", sentence: "The robot can wave.", near: ["robit", "rabot", "robote"] },
+  { id: "tiger", word: "tiger", emoji: "🐯", kind: "open", sentence: "The tiger is big.", near: ["tigar", "teger", "tyger"] },
+  { id: "planet", word: "planet", emoji: "🪐", kind: "open", sentence: "Earth is a planet.", near: ["planit", "planat", "planete"] },
+  { id: "muffin", word: "muffin", emoji: "🧁", kind: "closed", sentence: "The muffin is warm.", near: ["mufin", "muffen", "muffon"] },
+  { id: "cactus", word: "cactus", emoji: "🌵", kind: "closed", sentence: "The cactus is green.", near: ["cactis", "cactos", "caktus"] },
+  { id: "velvet", word: "velvet", emoji: "🎀", kind: "closed", sentence: "The velvet is soft.", near: ["velvit", "velvot", "velvat"] },
+  { id: "kitten", word: "kitten", emoji: "🐱", kind: "closed", sentence: "The kitten is little.", near: ["kittin", "keten", "citten"] },
+  { id: "lemon", word: "lemon", emoji: "🍋", kind: "closed", sentence: "The lemon is sour.", near: ["lemin", "lamon", "lemmon"] },
+  { id: "rocket", word: "rocket", emoji: "🚀", kind: "closed", sentence: "The rocket is fast.", near: ["rockit", "roket", "racket"] },
+  { id: "backpack", word: "backpack", emoji: "🎒", kind: "compound", sentence: "The backpack is red.", near: ["backpak", "bakpack", "packback"] },
+  { id: "music", word: "music", emoji: "🎵", kind: "open", sentence: "The music is happy.", near: ["musac", "musec", "muzic"] },
+  { id: "cabin", word: "cabin", emoji: "🏡", kind: "closed", sentence: "The cabin is cozy.", near: ["caben", "cabbin", "kabin"] },
+  { id: "reptile", word: "reptile", emoji: "🦎", kind: "silent-e", sentence: "The reptile is quiet.", near: ["reptil", "riptile", "reptyle"] },
+  { id: "invite", word: "invite", emoji: "💌", kind: "silent-e", sentence: "Please invite a pal.", near: ["invit", "invyte", "envite"] },
+  { id: "escape", word: "escape", emoji: "🚪", kind: "silent-e", sentence: "The pup can escape.", near: ["escap", "eskip", "ascape"] },
+];
+
+/**
+ * Late Grade 1 endings and prefixes: -ed, -ing, -es, -er, un-, and re-.
+ * Each line has close form and spelling distractors, plus a short meaning.
+ */
+export const affixWords: AffixWord[] = [
+  { id: "jumped", word: "jumped", emoji: "🦘", affix: "-ed", meaning: "This word means a jump that already happened.", near: ["jumpt", "jumping", "jumper"] },
+  { id: "jumping", word: "jumping", emoji: "🤸", affix: "-ing", meaning: "This word means a jump that is happening now.", near: ["jumped", "jumper", "jumpin"] },
+  { id: "played", word: "played", emoji: "⚽", affix: "-ed", meaning: "This word means did play.", near: ["playd", "playing", "player"] },
+  { id: "wishes", word: "wishes", emoji: "⭐", affix: "-es", meaning: "This word means more than one wish.", near: ["wishs", "wished", "wishing"] },
+  { id: "boxes", word: "boxes", emoji: "📦", affix: "-es", meaning: "This word means more than one box.", near: ["boxs", "boxed", "boxing"] },
+  { id: "helper", word: "helper", emoji: "🤝", affix: "-er", meaning: "This word means someone who helps.", near: ["helped", "helping", "helpper"] },
+  { id: "faster", word: "faster", emoji: "💨", affix: "-er", meaning: "This word means more fast.", near: ["fasted", "fasting", "fastter"] },
+  { id: "unpack", word: "unpack", emoji: "📤", affix: "un-", meaning: "This word means to take things out of a bag.", near: ["repack", "unpick", "unback"] },
+  { id: "unlock", word: "unlock", emoji: "🔓", affix: "un-", meaning: "This word means to open a lock.", near: ["relock", "unlok", "unluck"] },
+  { id: "reread", word: "reread", emoji: "📖", affix: "re-", meaning: "This word means to read again.", near: ["unread", "rered", "reading"] },
+  { id: "replay", word: "replay", emoji: "🔁", affix: "re-", meaning: "This word means to play again.", near: ["unplay", "repley", "playing"] },
+  { id: "unhappy", word: "unhappy", emoji: "🙁", affix: "un-", meaning: "This word means not happy.", near: ["rehappy", "unhappi", "unhapy"] },
+  { id: "packed", word: "packed", emoji: "🧳", affix: "-ed", meaning: "This word means did pack.", near: ["packt", "packing", "packer"] },
+  { id: "fishes", word: "fishes", emoji: "🐟", affix: "-es", meaning: "This word means more than one fish.", near: ["fishs", "fished", "fishing"] },
+  { id: "unzip", word: "unzip", emoji: "🤐", affix: "un-", meaning: "This word means to open a zipper.", near: ["rezip", "unzap", "unsip"] },
+  { id: "rewrite", word: "rewrite", emoji: "✏️", affix: "re-", meaning: "This word means to write again.", near: ["unwrite", "rewite", "writing"] },
+];
+
+/** Close endings a child might mix up with the target ending. */
+export const endingNeighbors: Record<"-ed" | "-ing" | "-es" | "-er", string[]> = {
+  "-ed": ["-ing", "-es", "-er"],
+  "-ing": ["-ed", "-es", "-er"],
+  "-es": ["-ed", "-ing", "-er"],
+  "-er": ["-ed", "-ing", "-es"],
+};
+
+/** Close prefixes a child might mix up with the target prefix. */
+export const prefixNeighbors: Record<"un-" | "re-", string[]> = {
+  "un-": ["re-", "dis-", "mis-"],
+  "re-": ["un-", "dis-", "mis-"],
+};

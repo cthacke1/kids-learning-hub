@@ -2,19 +2,25 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { findGame, isHere, originAllowed } from "../games.config";
 import {
+  affixWords,
   beginningWords,
   blendNeighbors,
   cvcWords,
   digraphWords,
+  diphthongNeighbors,
+  diphthongWords,
+  endingNeighbors,
   familyWords,
   heartWords,
   letterSounds,
+  prefixNeighbors,
   rControlledNeighbors,
   rControlledWords,
   rEndBlendWords,
   sightWords,
   silentEPairs,
   slBlendWords,
+  twoSyllableWords,
   vowelTeamNeighbors,
   vowelTeamWords,
   type WordFamily,
@@ -30,6 +36,12 @@ const REQUIRED_VOWEL = ["rain", "train", "play", "tray", "tree", "sleep", "leaf"
 const REQUIRED_R_VOWEL = ["star", "shark", "park", "fork", "storm", "horn", "fern", "herd", "bird", "shirt", "surf", "curl"];
 const VOWEL_TEAMS = ["ai", "ay", "ee", "ea", "oa", "ow", "igh", "ie"] as const;
 const R_PATTERNS = ["ar", "or", "er", "ir", "ur"] as const;
+const REQUIRED_DIPHTHONG = ["coin", "toy", "boy", "cloud", "crown", "house", "moon", "spoon", "book", "hawk", "straw", "launch"];
+const REQUIRED_TWO_SYLLABLE = ["sunset", "rabbit", "napkin", "basket", "magnet", "picnic", "cupcake", "pancake", "robot", "tiger", "planet", "muffin", "cactus", "velvet"];
+const REQUIRED_AFFIX = ["jumped", "jumping", "played", "wishes", "boxes", "helper", "faster", "unpack", "unlock", "reread", "replay", "unhappy"];
+const DIPHTHONGS = ["oi", "oy", "ou", "ow", "oo", "aw", "au"] as const;
+const SYLLABLE_KINDS = ["closed", "open", "silent-e", "compound"] as const;
+const AFFIXES = ["-ed", "-ing", "-es", "-er", "un-", "re-"] as const;
 const BANNED = [
   "kill", "gun", "blood", "death", "hate", "stupid", "dumb", "scary", "weapon",
   "drug", "beer", "wine", "damn", "hell", "nude", "burleigh", "floca", "armstrong",
@@ -106,7 +118,7 @@ test("sight words include the early Dolch list and the shelf entry stays inside 
   for (const word of sightWords) assert.match(word, /^[A-Za-z]+$/);
   for (const word of REQUIRED_SIGHT) assert.ok(sightWords.includes(word), word);
 
-  const text = blob({ letterSounds, beginningWords, cvcWords, familyWords, digraphWords, sightWords, slBlendWords, rEndBlendWords, silentEPairs, heartWords, vowelTeamWords, rControlledWords });
+  const text = blob({ letterSounds, beginningWords, cvcWords, familyWords, digraphWords, sightWords, slBlendWords, rEndBlendWords, silentEPairs, heartWords, vowelTeamWords, rControlledWords, diphthongWords, twoSyllableWords, affixWords });
   for (const word of BANNED) {
     assert.equal(new RegExp(`\\b${word}\\b`, "i").test(text), false, word);
   }
@@ -172,7 +184,7 @@ test("harder Grade 1 lists cover blends, silent-e pairs, and heart words", () =>
     assert.match(item.word, /^[a-z]+$/);
   }
 
-  const harder = blob({ slBlendWords, rEndBlendWords, silentEPairs, heartWords, vowelTeamWords, rControlledWords });
+  const harder = blob({ slBlendWords, rEndBlendWords, silentEPairs, heartWords, vowelTeamWords, rControlledWords, diphthongWords, twoSyllableWords, affixWords });
   for (const word of BANNED) {
     assert.equal(new RegExp(`\\b${word}\\b`, "i").test(harder), false, word);
   }
@@ -237,5 +249,111 @@ test("vowel teams and r-controlled lists keep close phonics distractors", () => 
       assert.match(near, /^[a-z]+$/);
       assert.ok(near.length <= 16, near);
     }
+  }
+});
+
+test("diphthong, two-syllable, and affix lists keep close phonics distractors", () => {
+  assert.ok(diphthongWords.length >= 12);
+  assert.ok(twoSyllableWords.length >= 12);
+  assert.ok(affixWords.length >= 12);
+  assert.equal(new Set(diphthongWords.map((item) => item.id)).size, diphthongWords.length);
+  assert.equal(new Set(twoSyllableWords.map((item) => item.id)).size, twoSyllableWords.length);
+  assert.equal(new Set(affixWords.map((item) => item.id)).size, affixWords.length);
+  for (const word of REQUIRED_DIPHTHONG) assert.ok(diphthongWords.some((item) => item.word === word), word);
+  for (const word of REQUIRED_TWO_SYLLABLE) assert.ok(twoSyllableWords.some((item) => item.word === word), word);
+  for (const word of REQUIRED_AFFIX) assert.ok(affixWords.some((item) => item.word === word), word);
+
+  for (const pair of DIPHTHONGS) {
+    assert.ok(diphthongWords.some((item) => item.pair === pair), pair);
+    assert.ok((diphthongNeighbors[pair] ?? []).length >= 3, pair);
+    assert.equal(diphthongNeighbors[pair]?.includes(pair), false, pair);
+  }
+  for (const kind of SYLLABLE_KINDS) {
+    assert.ok(twoSyllableWords.some((item) => item.kind === kind), kind);
+  }
+  for (const affix of AFFIXES) {
+    assert.ok(affixWords.some((item) => item.affix === affix), affix);
+  }
+  for (const ending of ["-ed", "-ing", "-es", "-er"] as const) {
+    assert.ok((endingNeighbors[ending] ?? []).length >= 3, ending);
+    assert.equal(endingNeighbors[ending]?.includes(ending), false, ending);
+  }
+  for (const prefix of ["un-", "re-"] as const) {
+    assert.ok((prefixNeighbors[prefix] ?? []).length >= 3, prefix);
+    assert.equal(prefixNeighbors[prefix]?.includes(prefix), false, prefix);
+  }
+
+  const coin = diphthongWords.find((item) => item.word === "coin");
+  assert.deepEqual(coin?.near, ["cone", "corn", "can"]);
+  const cloud = diphthongWords.find((item) => item.word === "cloud");
+  assert.deepEqual(cloud?.near, ["clown", "clod", "claw"]);
+  const hawk = diphthongWords.find((item) => item.word === "hawk");
+  assert.deepEqual(hawk?.near, ["hook", "hark", "hack"]);
+  const napkin = twoSyllableWords.find((item) => item.word === "napkin");
+  assert.deepEqual(napkin?.near, ["napkit", "nakpin", "napking"]);
+  const basket = twoSyllableWords.find((item) => item.word === "basket");
+  assert.deepEqual(basket?.near, ["baskit", "bashet", "backset"]);
+  const robot = twoSyllableWords.find((item) => item.word === "robot");
+  assert.deepEqual(robot?.near, ["robit", "rabot", "robote"]);
+  const cupcake = twoSyllableWords.find((item) => item.word === "cupcake");
+  assert.deepEqual(cupcake?.near, ["cupbake", "capcake", "cubcake"]);
+  const jumped = affixWords.find((item) => item.word === "jumped");
+  assert.deepEqual(jumped?.near, ["jumpt", "jumping", "jumper"]);
+  const wishes = affixWords.find((item) => item.word === "wishes");
+  assert.deepEqual(wishes?.near, ["wishs", "wished", "wishing"]);
+  const unpack = affixWords.find((item) => item.word === "unpack");
+  assert.deepEqual(unpack?.near, ["repack", "unpick", "unback"]);
+  const reread = affixWords.find((item) => item.word === "reread");
+  assert.deepEqual(reread?.near, ["unread", "rered", "reading"]);
+
+  for (const item of diphthongWords) {
+    assert.equal(item.id, item.word);
+    assert.ok(item.emoji.length > 0, item.word);
+    assert.ok(item.word.includes(item.pair), item.word);
+    assert.ok(item.near.length >= 3, item.word);
+    assert.equal(item.near.includes(item.word), false, item.word);
+    assert.equal(new Set(item.near).size, item.near.length, item.word);
+    assert.match(item.word, /^[a-z]+$/);
+    assert.ok(item.word.length <= 16, item.word);
+    for (const near of item.near) {
+      assert.match(near, /^[a-z]+$/);
+      assert.ok(near.length <= 16, near);
+    }
+  }
+  for (const item of twoSyllableWords) {
+    assert.equal(item.id, item.word);
+    assert.ok(item.emoji.length > 0, item.word);
+    assert.ok(item.near.length >= 3, item.word);
+    assert.equal(item.near.includes(item.word), false, item.word);
+    assert.equal(new Set(item.near).size, item.near.length, item.word);
+    assert.equal(item.sentence.toLowerCase().includes(item.word), true, item.word);
+    assert.match(item.word, /^[a-z]+$/);
+    assert.ok(item.word.length <= 16, item.word);
+    for (const near of item.near) {
+      assert.match(near, /^[a-z]+$/);
+      assert.ok(near.length <= 16, near);
+      assert.notEqual(near, item.word);
+    }
+  }
+  for (const item of affixWords) {
+    assert.equal(item.id, item.word);
+    assert.ok(item.emoji.length > 0, item.word);
+    assert.ok(item.near.length >= 3, item.word);
+    assert.equal(item.near.includes(item.word), false, item.word);
+    assert.equal(new Set(item.near).size, item.near.length, item.word);
+    assert.equal(item.meaning.toLowerCase().includes(item.word), false, item.word);
+    assert.match(item.word, /^[a-z]+$/);
+    assert.ok(item.word.length <= 16, item.word);
+    if (item.affix.startsWith("-")) assert.equal(item.word.endsWith(item.affix.slice(1)), true, item.word);
+    else assert.equal(item.word.startsWith(item.affix.slice(0, -1)), true, item.word);
+    for (const near of item.near) {
+      assert.match(near, /^[a-z]+$/);
+      assert.ok(near.length <= 16, near);
+    }
+  }
+
+  const bridge = blob({ diphthongWords, twoSyllableWords, affixWords });
+  for (const word of BANNED) {
+    assert.equal(new RegExp(`\\b${word}\\b`, "i").test(bridge), false, word);
   }
 });
